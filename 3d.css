@@ -88,7 +88,7 @@ body.talking .dpad, body.egg-close .dpad, .three.making .dpad { display: none !i
 .mk-head { display: flex; gap: 10px; }
 .mk-head input { flex: 1; min-width: 0; font: 900 22px/1 var(--font); color: var(--ink); border: 0; background: var(--fill); border-radius: 18px; padding: 14px 18px; outline-offset: 2px; }
 .mk-dice { width: 54px; border: 0; border-radius: 18px; background: var(--straw); font-size: 28px; cursor: pointer; }
-.mk-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.mk-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .mk-tab { border: 0; border-radius: 16px; background: none; font: 800 13px/1 var(--font); color: var(--ink-soft); padding: 10px 2px; display: flex; flex-direction: column; gap: 6px; align-items: center; cursor: pointer; }
 .mk-tab i { font-style: normal; font-size: 26px; line-height: 1; }
 .mk-tab.on { background: var(--fill); color: var(--ink); }
@@ -439,3 +439,5 @@ body.building .side { display: none; }
 .three button { touch-action: none; }
 .three :is(.sheet, .maker) button { touch-action: pan-y; }
 .three :is(.build-tabs, .build-row, .tree-kinds) button { touch-action: pan-x; }
+.mk-row.big .chip { flex: 1; min-height: 76px; font-size: 24px; font-weight: 900; }
+.three.making :is(.quest, .hint) { display: none !important; }
