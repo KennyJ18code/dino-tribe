@@ -434,3 +434,8 @@ body.building .side { display: none; }
 .pin.you, .pin.star { pointer-events: none; z-index: 2; margin: -58px 0 0 -4px; } .pin.star { margin-left: 26px; margin-top: -30px; } .pin.you i { width: 42px; height: 42px; font-size: 24px; } .pin.you::after { content: ""; margin-top: -1px; border: 8px solid transparent; border-top: 11px solid #fff; border-bottom: 0; } .pin.you i { background: #2f7fc2; box-shadow: inset 0 0 0 3px #fff, 0 0 0 4px rgba(255, 255, 255, .35); }
 .pin.star i { width: 44px; height: 44px; background: none; box-shadow: none; font-size: 36px; animation: starpulse 1.6s ease-in-out infinite; } @keyframes starpulse { 50% { transform: scale(1.22); } }
 @media (max-width: 560px), (max-height: 480px) { .pin i { width: 38px; height: 38px; font-size: 21px; } .pin.valley i { width: 44px; height: 44px; font-size: 25px; } .pin span { font-size: 11px; } .pin.you i, .pin.star i { width: 32px; height: 32px; font-size: 19px; } .pin.star i { font-size: 27px; } .pin.you, .pin.star { margin-top: -40px; } .pin.place span { font-size: 10px; } }
+.oops { margin: 14px 0; font-size: 13px; } .oops pre { white-space: pre-wrap; font-size: 11px; user-select: text; -webkit-user-select: text; }
+/* A little slide of the finger on a button is still a tap, not a scroll. (Inside pages that scroll, up and down still works) */
+.three button { touch-action: none; }
+.three :is(.sheet, .maker) button { touch-action: pan-y; }
+.three :is(.build-tabs, .build-row, .tree-kinds) button { touch-action: pan-x; }
