@@ -5249,7 +5249,7 @@ for (const k in SPECIES) TREE_GROUPS.push({ id: k, title: SPECIES[k].name, icon:
 // ---------- The family tree ----------
 // Like the sticker book: every breed starts gray and gets its colors when
 // you raise one. Tap any bird to learn what makes it special.
-let bookTab = "stickers", treeGroup = "chickens", treeSel = null, treeScroll = 0;
+let bookTab = "stickers", treeGroup = "triceratops", treeSel = null, treeScroll = 0;
 const crossGenoCache = {};
 function treeNodes(group) {
   const nodes = new Map();
@@ -5292,7 +5292,7 @@ function renderTree() {
     kindsEl.append(b);
   }
   body.textContent = "";
-  const group = TREE_GROUPS.find((g) => g.id === treeGroup), nodes = treeNodes(group);
+  const group = TREE_GROUPS.find((g) => g.id === treeGroup) || TREE_GROUPS[0], nodes = treeNodes(group);
   const all = [...nodes.values()].filter((n) => !n.wild), open = all.filter(nodeOpen).length;
   bookCount.textContent = `${open} of ${all.length} colored in`;
   if (treeSel && nodes.has(treeSel)) { renderTreeDetail(nodes.get(treeSel), nodes); return; }
@@ -6146,6 +6146,12 @@ function renderFair() {
     }
     fairBody.append(grid);
   }
+}
+// Do these two sets of genes LOOK the same for one trait?
+function sameTrait(kind, L, A, S) {
+  if (L.type === "inc") return gCount(kind, A, L.id) === gCount(kind, S, L.id);
+  if (L.type === "blend") return [...A[L.id]].sort().join() === [...S[L.id]].sort().join();
+  return gDom(kind, A, L.id) === gDom(kind, S, L.id);
 }
 function judge(c) {
   const kind = kindOf(c), B = BREEDS[c.breed], pure = !B.cross, notes = [];
