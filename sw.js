@@ -12,7 +12,7 @@
   If you change the game, bump the version number below.
   ================================================================
 */
-const VERSION = "dinofarm-v10";
+const VERSION = "dinofarm-v11";
 const FONTS = "dinofarm-fonts";
 const FILES = [
   "./",
