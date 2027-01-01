@@ -184,9 +184,9 @@ const spineBone = (s) => { const q = clamp(s + 3, 0, 7), i = Math.min(6, Math.fl
 
 const shapeCache = new Map();
 /* L (the look) can change the shape: crest (0.3-1.8: how big its horns, plates, sail or crest are), fluff, bulk
-   opt: { baby, far } */
+   opt: { baby, far, ride (leave room for a rider) } */
 export function buildShape(kind, L, opt = {}) {
-  const key = [kind, opt.baby ? 1 : 0, opt.far ? 1 : 0, (L.crest || 1).toFixed(1), (L.bulk || 1).toFixed(1), L.fluff ? 1 : 0].join(); if (shapeCache.has(key)) return shapeCache.get(key);
+  const key = [kind, opt.baby ? 1 : 0, opt.far ? 1 : 0, opt.ride ? 1 : 0, (L.crest || 1).toFixed(1), (L.bulk || 1).toFixed(1), L.fluff ? 1 : 0].join(); if (shapeCache.has(key)) return shapeCache.get(key);
   const S0 = SHAPES[kind], baby = !!opt.baby, far = !!opt.far, k = new Skin(), crest = (L.crest || 1) * (baby ? 0.32 : 1), bulk = (L.bulk || 1) * (baby ? 1.06 : 1), SUB = far ? 1 : 3, SD = far ? 12 : 24, R = seeded(kind.length * 31 + 7);
   // Babies: big heads, big eyes, short tails and short necks
   const hipZ = S0.hind.hip[1], neck0 = S0.spine.find((r) => r[5] >= 1), zB = (z) => hipZ + (z - hipZ) * (baby ? (z < hipZ ? 0.72 : 0.84) : 1), yB = (y) => (baby && y > neck0[1] ? neck0[1] + (y - neck0[1]) * (S0.tall ? 0.5 : 0.72) : y);
@@ -233,7 +233,7 @@ export function buildShape(kind, L, opt = {}) {
     if (!far) for (let i = 0; i < F.bumps; i++) { const ia = ((i + 0.5) / F.bumps) * nA, p = pt(ia, nR, 0.5), c = hp(0, 0.12 * hk + F.up * 0.5, -0.1), d = p.clone().sub(c).normalize(); k.strand([p.clone().addScaledVector(d, -0.02), p.clone().addScaledVector(d, 0.02), p.clone().addScaledVector(d, 0.05 * lerp(0.6, 1, crest))], [0.032, 0.026, 0.004], [0.016, 0.014, 0.003], hornT(), hb, 6); }
   }
   for (const [t, x, h, l0, r] of S0.horns || []) for (const g of x ? [1, -1] : [1]) { const l = l0 * crest * (baby ? 1 : 1), rr = r * hk * (baby ? 0.7 : 1), y = smile(t) + h * hk * 0.82, p = hp(g * x * hk, y, t * len); k.strand([p, hp(g * (x * hk + l * 0.14), y + l * 0.42, t * len + l * 0.26), hp(g * (x * hk + l * 0.2), y + l * 0.72, t * len + l * 0.68), hp(g * (x * hk + l * 0.15), y + l * 0.9, t * len + l)], [rr, rr * 0.8, rr * 0.48, 0.003], [rr, rr * 0.8, rr * 0.48, 0.003], (q) => [HORN, 0, 0, q.t], hb, far ? 6 : 10); }
-  if (S0.plates) { const n = S0.plates * 2 + 1; for (let i = 0; i < n; i++) { const s = lerp(-2.0, 2.6, i / (n - 1)), q = along(s), big = Math.sin(clamp((s + 2.5) / 5.4) * PI) ** 1.2, h = (0.1 + 0.44 * big) * crest * (baby ? 1.3 : 1), w = h * 0.5, g = i % 2 ? 1 : -1, p = q.c.clone().addScaledVector(q.U, q.u * 0.93).add(V3(g * 0.05, 0, 0)), o = q.U.clone().add(V3(g * 0.26, 0, 0)).normalize(); k.strand([p.clone().addScaledVector(o, -0.03), p.clone().addScaledVector(o, h * 0.28), p.clone().addScaledVector(o, h * 0.55), p.clone().addScaledVector(o, h * 0.8).addScaledVector(q.T, -0.02), p.clone().addScaledVector(o, h).addScaledVector(q.T, -h * 0.1)], [w * 0.5, w * 0.95, w, w * 0.55, 0.006], [0.02, 0.024, 0.02, 0.012, 0.003], show, spineBone(s), far ? 6 : 10, q.T.clone()); } }
+  if (S0.plates) { const n = S0.plates * 2 + 1; for (let i = 0; i < n; i++) { const s = lerp(-2.0, 2.6, i / (n - 1)); if (opt.ride && s > 0.5 && s < 1.5) continue; const q = along(s), big = Math.sin(clamp((s + 2.5) / 5.4) * PI) ** 1.2, h = (0.1 + 0.44 * big) * crest * (baby ? 1.3 : 1), w = h * 0.5, g = i % 2 ? 1 : -1, p = q.c.clone().addScaledVector(q.U, q.u * 0.93).add(V3(g * 0.05, 0, 0)), o = q.U.clone().add(V3(g * 0.26, 0, 0)).normalize(); k.strand([p.clone().addScaledVector(o, -0.03), p.clone().addScaledVector(o, h * 0.28), p.clone().addScaledVector(o, h * 0.55), p.clone().addScaledVector(o, h * 0.8).addScaledVector(q.T, -0.02), p.clone().addScaledVector(o, h).addScaledVector(q.T, -h * 0.1)], [w * 0.5, w * 0.95, w, w * 0.55, 0.006], [0.02, 0.024, 0.02, 0.012, 0.003], show, spineBone(s), far ? 6 : 10, q.T.clone()); } }
   if (S0.tailSpikes) for (let i = 0; i < 2; i++) for (const g of [1, -1]) { const q = along(-2.35 - i * 0.35), l = 0.34 * lerp(0.5, 1, crest), p = q.c; k.strand([p, p.clone().add(V3(g * l * 0.5, l * 0.24, -l * 0.3)), p.clone().add(V3(g * l * 0.92, l * 0.36, -l * 0.62))], [0.034, 0.026, 0.003], [0.034, 0.026, 0.003], (r) => [HORN, 0, 0, r.t], spineBone(-2.35 - i * 0.35), far ? 5 : 8); }
   if (S0.sail) { const n = far ? 10 : 28, a0 = -1.2, a1 = 1.35, pts = []; for (let i = 0; i <= n; i++) { const t = i / n, s = lerp(a0, a1, t), q = along(s), h = S0.sail * crest * (baby ? 1.2 : 1) * Math.sin(Math.pow(t, 0.82) * PI) ** 0.62, b = q.c.clone().addScaledVector(q.U, q.u * 0.9); pts.push({ b, m: b.clone().addScaledVector(q.U, h * 0.55), e: b.clone().addScaledVector(q.U, h * (1 + (far ? 0 : 0.02 * Math.cos(i * PI)))).addScaledVector(q.T, -h * 0.06), s, t }); } for (const g of [1, -1]) { const st = k.size; for (const p of pts) { const bn = spineBone(p.s); k.v(g * 0.035, p.b.y, p.b.z, [SHOW, 0, p.t, 2], bn); k.v(g * 0.02, p.m.y, p.m.z, [SHOW, 0.55, p.t, 2], bn); k.v(g * 0.004, p.e.y, p.e.z, [SHOW, 1, p.t, 2], bn); } for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) { const a = st + i * 3 + j, b = a + 3; g > 0 ? k.ix.push(a, a + 1, b, a + 1, b + 1, b) : k.ix.push(a, b, a + 1, a + 1, b, b + 1); } } }
   if (S0.tube) { const l = 0.62 * crest, y = smile(0.3) + 0.11 * hk; k.strand([hp(0, y - 0.03, len * 0.42), hp(0, y + 0.06 * hk, len * 0.12), hp(0, y + 0.1 * hk + l * 0.2, -l * 0.34), hp(0, y + 0.1 * hk + l * 0.24, -l * 0.74), hp(0, y + 0.08 * hk + l * 0.18, -l * 1.02)], [0.035 * hk, 0.045 * hk, 0.045, 0.042, 0.03], [0.04 * hk, 0.055 * hk, 0.05, 0.046, 0.032], show, hb, far ? 7 : 12, V3(1, 0, 0)); }
@@ -343,7 +343,7 @@ const LEAN = 0.24, kits = new Map(), mats = new Map();
 export const lookKey = (L, opt) => JSON.stringify([opt.baby ? 1 : 0, opt.male ? 1 : 0, L]);
 export { dinoKit as birdKit };
 export function dinoKit(L, opt) {
-  const key = [L.kind, opt.baby ? 1 : 0, (L.crest || 1).toFixed(1), (L.bulk || 1).toFixed(1)].join(); let kit = kits.get(key); if (kit) return kit;
+  const key = [L.kind, opt.baby ? 1 : 0, opt.ride ? 1 : 0, (L.crest || 1).toFixed(1), (L.bulk || 1).toFixed(1)].join(); let kit = kits.get(key); if (kit) return kit;
   const S = buildShape(L.kind, L, opt), J = S.joints, H = S.S0.hind, sink = Math.min(J[0][1] - H.ankle[0] - 0.1, along0(S));
   kit = { S, near: S.geo, far: null, peck: reach(S, 0), peckSit: reach(S, sink), sink, stride: J[0][1] * (S.biped ? 0.42 : 0.3) }; kit.makeFar = () => kit.far || (kit.far = buildShape(L.kind, L, { ...opt, far: true }).geo); S.stride = kit.stride;
   // each leg: how long its two halves are and which way they point when standing
@@ -396,4 +396,5 @@ export function pose(rig, P, dt) {
   }
 }
 // Where your seat goes when you ride: on its back, just behind the shoulders
-export const seatOf = (rig) => { const S = rig.kit.S; return { y: S.back + (S.S0.sail ? 0 : 0), z: S.joints[B.chest][2] - 0.02, w: S.girth }; };
+// (or on its neck, like an elephant rider, if there's a sail in the way. Giants with plates have a gap to sit in)
+export const seatOf = (rig) => { const S = rig.kit.S; const [up, fwd] = S.S0.sail ? [1.04, 0.19] : S.S0.plates ? [0.87, 0.12] : [1, 0]; return { y: S.back * up, z: S.joints[B.chest][2] - 0.02 + S.back * fwd, w: S.girth }; };

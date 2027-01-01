@@ -50,7 +50,7 @@ export const PEOPLE = {
 };
 // Where everybody likes to stand: [x, z]
 const POST = () => { const M = SPOTS.market, c = W.places.cottages.map((q) => q.at(1.9, 0, 2.1)), st = S().step; return {
-  ugg: st <= STEP.fixBridge ? [W.places.bridge.x + W.places.bridge.half * 0.95 + 1.5, W.places.bridge.z + 1.4] : [M.x - 5, M.z + 4], roka: st < STEP.fixBarn + 1 ? [SPOTS.redbarn.x + 3.2, SPOTS.redbarn.z + 7] : [SPOTS.redbarn.x + 7.5, SPOTS.redbarn.z + 7], yumma: st <= STEP.fixMill ? [88, -109.5] : fixed("market") ? [c[0].x, c[0].z] : [M.x, M.z + 4.4],
+  ugg: st <= STEP.fixBridge ? [W.places.bridge.x + W.places.bridge.half * 0.95 + 1.5, W.places.bridge.z + 1.4] : [M.x - 5, M.z + 4], roka: st < STEP.fixBarn + 1 ? [SPOTS.redbarn.x + 4, SPOTS.redbarn.z + 9.5] : [SPOTS.redbarn.x + 9.5, SPOTS.redbarn.z + 8], yumma: st <= STEP.fixMill ? [88, -109.5] : fixed("market") ? [c[0].x, c[0].z] : [M.x, M.z + 4.4],
   zuzu: fixed("market") ? [c[2].x, c[2].z] : [M.x + 1.8, M.z + 5.5], bam: [M.x - 1.5, M.z + 7], shelly: [SPOTS.lighthouse.x - 4, SPOTS.lighthouse.z + 3.6] }; };
 
 // ---------- The story, step by step ----------
@@ -74,9 +74,9 @@ export const STEPS = [
   { ch: 1, id: "wild", text: "Shy dinosaurs! Walk slowly. Give them snacks.", at: spot("clearing"), need: { check: () => !!X().wild && Object.keys(X().wild).length > 0 }, star: "The shy dinosaurs are your friends! Bonk! They love to bump heads.", gift: { egg: 10 }, done: () => openFarm("pond") },
   { ch: 2, id: "meetRoka", text: "Somebody is at the giant cave", at: () => POST().roka, need: { talk: "roka" }, say: ["Hi! I'm Roka. I ride GIANT dinosaurs!", "But the volcano went HIC, and big rocks fell in front of the cave. Now the giants have no home.", "Let's move those rocks!"] },
   { ch: 2, text: "Pick up sticks and stones", at: () => near(have("wood") < 10 ? "wood" : "stone"), need: { have: { wood: 10, stone: 6 } } },
-  { ch: 2, id: "fixBarn", text: "Open the giant cave", at: spot("redbarn", 0, 6), need: { act: "💪 Push the rocks away", cost: { wood: 10, stone: 6 } }, r: 5, done: () => setFixed("barn") },
+  { ch: 2, id: "fixBarn", text: "Open the giant cave", at: spot("redbarn", 0, 8), need: { act: "💪 Push the rocks away", cost: { wood: 10, stone: 6 } }, r: 5, done: () => setFixed("barn") },
   { ch: 2, text: "Ask Roka for your very own GIANT", at: () => POST().roka, need: { ev: "adopt", n: 1 } },
-  { ch: 2, id: "ride1", text: "Ride your giant!", at: spot("redbarn", 0, 14), need: { ev: "ride", n: 80, unit: " steps" }, star: "You are riding a GIANT DINOSAUR!", gift: { egg: 20, fluff: 2 } },
+  { ch: 2, id: "ride1", text: "Ride your giant!", at: spot("redbarn", 0, 16), need: { ev: "ride", n: 80, unit: " steps" }, star: "You are riding a GIANT DINOSAUR!", gift: { egg: 20, fluff: 2 } },
   { ch: 3, text: "Somebody is at the big broken drum", at: () => POST().yumma, need: { talk: "yumma" }, say: ["Hello, hello! I am Nana Yumma! This is my BIG drum.", "When I hit it, everybody comes to eat. But HIC! The volcano broke it.", "I think hot soup will stop those hiccups. Help me fix my drum, and we will make some!"] },
   { ch: 3, text: "Get sticks, and fluff for the drum", at: () => near(have("wood") < 8 ? "wood" : "fluff"), need: { have: { wood: 8, fluff: 2 } } },
   { ch: 3, id: "fixMill", text: "Fix the big drum", at: () => [84, -111], need: { act: "🔨 Fix the drum", cost: { wood: 8, fluff: 2 } }, r: 4.5, done: () => { setFixed("mill"); W.boom3 && W.boom3(); }, gift: { wood: 6 } },      // (sticks for the garden you build next)

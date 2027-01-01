@@ -143,6 +143,19 @@ const nearRoof = (x, z, fn) => { for (const p of solidPlaces) { if (Math.abs(x -
 export const roofAt = (x, y, z) => nearRoof(x, z, (ry, f) => y > ry - (f.under || 0.3) && y < ry + 0.14);
 // Are you in a building right now? (under a roof, and not out on a porch)
 export const underRoof = (x, y, z) => nearRoof(x, z, (ry, f) => !f.porch && y < ry && y > ry - 9 && x > f.x0 + 0.4 && x < f.x1 - 0.4 && z > f.z0 + 0.4 && z < f.z1 - 0.4);
+// Giants are too big for huts. This slides one out from under a low roof (q has x and z, room is how much space it needs,
+// most is the furthest it may slide right now). Caves are so tall that giants may walk right in
+export function roofPush(q, room, most) {
+  for (const p of solidPlaces) {
+    if (Math.abs(q.x - p.x) > p.r + room || Math.abs(q.z - p.z) > p.r + room) continue;
+    for (const f of p.floors) {
+      if (!f.roof || f.x0 === undefined) continue; const mx = (f.x0 + f.x1) / 2, mz = (f.z0 + f.z1) / 2, peak = (typeof f.y === "function" ? f.y(mx, mz) : f.y) - heightAt(mx, mz); if (peak > 7) continue;
+      const ways = [[q.x - f.x0 + room, -1, 0], [f.x1 + room - q.x, 1, 0], [q.z - f.z0 + room, 0, -1], [f.z1 + room - q.z, 0, 1]]; if (ways.some((w) => w[0] <= 0)) continue;
+      const w = ways.sort((a, b) => a[0] - b[0])[0], k = Math.min(w[0], most); q.x += w[1] * k; q.z += w[2] * k; return true;
+    }
+  }
+  return false;
+}
 // Push a round person (or bird) out of walls and tree trunks
 export function bump(p, rad, feet, tall) {
   pushOut(p, rad);

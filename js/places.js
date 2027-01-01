@@ -64,7 +64,7 @@ export function buildHome(scene, colors = {}) {
 }
 
 // ---------- Big caves for the giants ----------
-export const BARN = { w: 11, d: 14, fh: 0.12, wh: 4, rise: 3.6 };
+export const BARN = { w: 15, d: 16, fh: 0.12, wh: 6, rise: 4.6 };
 export function buildBarn(k, H = BARN, o = {}) {
   const S = shell(k, { ...H, style: "cave", wallColor: o.wall || "#b0a08a", roofColor: o.roof || "#7f9f4c", floorMat: "straw", floorColor: "#d8c084", lining: o.lining || "#d2bf9e", doors: [{ side: "f", at: 0, w: H.w * 0.36, h: H.wh * 0.84 }] }), R = seeded(17), gem = o.gem || "#ffb04a";
   const n = Math.max(2, Math.round(H.d / 3.6)), cell = (H.d - 1.5) / n; S.stalls = []; for (const g of [-1, 1]) for (let i = 0; i < n; i++) { const x = g * (H.w / 2 - 1.9), z = -0.9 - (i + 0.5) * cell; S.stalls.push([x, z]); for (let q = 0; q < 9; q++) bigLeaf(k, x + R(-0.8, 0.8), H.fh + 0.06, z + R(-0.8, 0.8), R(TAU), R(0.5, 0.9), 0.24, 0.04, q % 2 ? "#7f9a45" : "#a59a4a", 0.06); }
@@ -130,7 +130,7 @@ function secretCave(scene, open) {
 }
 // Rocks that fell in front of a door. HIC!
 function rockPile(k, S, hw, h) { const R = seeded(9); for (let j = 0; j < 5; j++) { const n = 5 - Math.floor(j * 0.8); for (let i = 0; i < n; i++) boulder(k, lerp(-hw, hw, (i + 0.5) / n) * (1 - j * 0.09) + R(-0.1, 0.1), 0.35 + (j / 5) * h, 1.35 - j * 0.14 + R(0.2), R(0.62, 0.86) * (1 - j * 0.06), ["#a39a8c", "#8f877b", "#b2a898"][(i + j) % 3], i + j * 5 + 2); } S.walls.push({ x0: -hw - 0.4, x1: hw + 0.4, z0: 0, z1: 1.9, y0: -0.5, y1: h }); }
-function giantCave(scene, open) { const k = new Kit(), S = buildBarn(k), s = SPOTS.redbarn; if (!open) rockPile(k, S, 2.2, 3.5); const B = put(scene, k, S, s.x, s.z + 4); B.stalls = S.stalls; return B; }
+function giantCave(scene, open) { const k = new Kit(), S = buildBarn(k), s = SPOTS.redbarn; if (!open) rockPile(k, S, 3, 5); const B = put(scene, k, S, s.x, s.z + 6); B.stalls = S.stalls; return B; }
 
 // ---------- Nana Yumma's big drum ----------
 function bigDrum(scene, x, z) {
