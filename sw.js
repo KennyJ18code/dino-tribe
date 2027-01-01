@@ -12,7 +12,7 @@
   If you change the game, bump the version number below.
   ================================================================
 */
-const VERSION = "dinofarm-v9";
+const VERSION = "dinofarm-v10";
 const FONTS = "dinofarm-fonts";
 const FILES = [
   "./",
@@ -30,7 +30,7 @@ const FILES = [
   "./lib/libktx_read.js", "./lib/libktx_read.wasm", "./js/squeeze.js", "./js/map.js", "./js/taps.js",
   "./tex/bark-bumps.ktx2", "./tex/bark.ktx2", "./tex/boulder-bumps.ktx2", "./tex/boulder.ktx2", "./tex/cliff-bumps.ktx2", "./tex/cliff.ktx2", "./tex/cloth-bumps.ktx2", "./tex/cloth.ktx2", "./tex/dino-ankylosaurus.ktx2", "./tex/dino-brachiosaurus.ktx2", "./tex/dino-dilophosaurus.ktx2", "./tex/dino-gallimimus.ktx2", "./tex/dino-oviraptor.ktx2", "./tex/dino-pachycephalosaurus.ktx2", "./tex/dino-parasaurolophus.ktx2", "./tex/dino-spinosaurus.ktx2", "./tex/dino-stegosaurus.ktx2", "./tex/dino-therizinosaurus.ktx2", "./tex/dino-trex.ktx2", "./tex/dino-triceratops.ktx2", "./tex/dino-velociraptor.ktx2", "./tex/fern.ktx2", "./tex/ground-cliff-bumps.ktx2", "./tex/ground-cliff.ktx2", "./tex/ground-forest-bumps.ktx2", "./tex/ground-forest.ktx2", "./tex/ground-grass-bumps.ktx2", "./tex/ground-grass.ktx2", "./tex/ground-path-bumps.ktx2", "./tex/ground-path.ktx2", "./tex/ground-sand-bumps.ktx2", "./tex/ground-sand.ktx2", "./tex/hide-bumps.ktx2", "./tex/hide.ktx2", "./tex/leafy.ktx2", "./tex/palm-bumps.ktx2", "./tex/palm.ktx2", "./tex/pine-bumps.ktx2", "./tex/pine.ktx2", "./tex/planks-bumps.ktx2", "./tex/planks.ktx2", "./tex/stones-bumps.ktx2", "./tex/stones.ktx2", "./tex/thatch-bumps.ktx2", "./tex/thatch.ktx2", "./tex/tufts.ktx2",
   "./js/animals.js",
-  "./js/bag.js",
+  "./js/bag.js", "./js/counts.js",
   "./js/dinos.js",
   "./js/volcano.js", "./js/shine.js",
   "./tex/boulder.jpg", "./tex/scans.json", "./tex/scans.bin",
