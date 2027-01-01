@@ -12,7 +12,7 @@
 */
 import * as THREE from "../lib/three.module.js";
 import { clamp, damp, lerp, heightAt, waterAt, normalAt, TAU, SPOTS } from "./world.js";
-import { makeAnimal, poseAnimal } from "./animals.js";
+import { runSpeed, makeAnimal, poseAnimal } from "./animals.js";
 import { bump, floorAt, V3 } from "./kit.js";
 import { inFarm } from "./farms.js";
 import { me, walkTo3 } from "./player.js";
@@ -118,9 +118,9 @@ export function gather3(b) {
   const c = b.c, K = KINDS3[c.kind]; if (!ready3(c)) { toast(`${c.name} needs a rest. Come back a little later!`, 2200); return; }
   b.held = 3; b.joy = 1.5; me.reach = 1.6; c.given = clock(); loveUp(c, 0.03); const n = (K.amount || 1) + (c.love > 0.7 ? 1 : 0); setTimeout(() => { give(K.gives, n); if (K.gives === "fluff") { for (let i = 0; i < 16; i++) puff("fluff", b.x + (Math.random() - 0.5) * 0.8, b.y + 0.5 + Math.random() * 0.4, b.z + (Math.random() - 0.5) * 0.8, { life: 1.6, size: 0.2, vx: Math.random() - 0.5, vz: Math.random() - 0.5, vy: 0.6, grav: 1, color: "#f4eee0" }); } Sound.pop(); voice(c, 0.5); choreTick("egg"); }, 700); Sound.tick();
 }
-export function mount(b) { if (isLittle(b.c)) { toast(`${b.c.name} is still a baby`, 1800); return false; } if (b.c.love < 0.35) { toast(`${b.c.name} is a little shy. Pet and feed first! 💛`, 2800); voice(b.c, 0.8); return false; } me.goal = null; me.mode = "ride"; me.horse = b; me.saddle = b.A.seat - 0.5 * me.person.k; me.seatZ = b.A.seatZ; me.rideTall = b.A.top; me.x = b.x; me.z = b.z; me.y = b.y; me.face = b.yaw; me.yaw = b.yaw + Math.PI; b.state = "ride"; b.goal = null; b.follow = false; voice(b.c, 0.8); return true; }
+export function mount(b) { if (isLittle(b.c)) { toast(`${b.c.name} is still a baby`, 1800); return false; } if (b.c.love < 0.35) { toast(`${b.c.name} is a little shy. Pet and feed first! 💛`, 2800); voice(b.c, 0.8); return false; } me.goal = null; me.mode = "ride"; me.horse = b; me.rideRun = runSpeed(b.A); me.trot = 0; me.saddle = b.A.seat - 0.5 * me.person.k; me.seatZ = b.A.seatZ; me.rideTall = b.A.top; me.x = b.x; me.z = b.z; me.y = b.y; me.face = b.yaw; me.yaw = b.yaw + Math.PI; b.state = "ride"; b.goal = null; b.follow = false; voice(b.c, 0.8); return true; }
 export function dismount() { const b = me.horse; if (!b) return; me.mode = "walk"; me.horse = null; b.state = "stand"; b.t = 5; b.speed = 0; const off = b.A.wide * 1.2 + 0.7; me.x = b.x + Math.cos(b.yaw) * off; me.z = b.z - Math.sin(b.yaw) * off; me.y = floorAt(me.x, me.z, b.y + 0.6, 0.5); loveUp(b.c, 0.03); }
-let hoof = 0; export function rideAlong(dt) { const b = me.horse; if (!b) return; b.x = me.x; b.z = me.z; b.y = me.y; const t = Math.atan2(Math.sin(me.face - b.yaw), Math.cos(me.face - b.yaw)); b.steer = damp(b.steer || 0, clamp(t * 2, -0.5, 0.5), 5, dt); b.yaw = me.face; b.speed = me.real; loveUp(b.c, dt * 0.001 * Math.min(4, me.real)); me.saddleBob = Math.sin(b.A.s.ph * TAU * (me.real > 4 ? 1 : 2)) * clamp(me.real / 6) * 0.09; hoof += dt * me.real; if (hoof > b.A.rig.kit.stride * b.A.size * 1.7) { hoof = 0; stomp(b.A.height); } }
+let hoof = 0; export function rideAlong(dt) { const b = me.horse; if (!b) return; b.x = me.x; b.z = me.z; b.y = me.y; const t = Math.atan2(Math.sin(me.face - b.yaw), Math.cos(me.face - b.yaw)); b.steer = damp(b.steer || 0, clamp(t * 2, -0.5, 0.5), 5, dt); b.yaw = me.face; b.speed = me.real; loveUp(b.c, dt * 0.001 * Math.min(4, me.real)); me.saddleBob = (b.A.rig.s.bodyY || 0) * b.A.size; const foot = Math.floor(b.A.s.ph * 2); if (foot !== hoof && me.real > 0.5) { hoof = foot; stomp(b.A.height); } }
 
 // ---------- Their voices (made out of math, like all the sounds here) ----------
 // BOOM... BOOM... Big feet make deep sounds and a puff of dust

@@ -36,6 +36,7 @@ import { makeThunder } from "./storm.js";
 import { startToys } from "./toys.js";
 import { startGuests } from "./guests.js";
 import { startMenu } from "./menu.js";
+import "./map.js";
 import { startFriends, updateFriends, openMail, askEgg } from "./friends.js";
 import { close3, startCloseup, updateCloseup, closeupLight } from "./closeup.js";
 
@@ -101,6 +102,8 @@ G3.pan = (gx) => clamp((Math.cos(me.yaw) * (toX(game.farm, gx) - me.x)) / 14, -0
 //  GOING PLACES
 // ================================================================
 const fade = $("fade"); export function blink(then, ms = 420) { if (fade.classList.contains("on")) return; fade.classList.add("on"); setTimeout(() => { then(); setTimeout(() => fade.classList.remove("on"), 120); }, ms); }
+// Tap a place on the map and you're there
+G3.goSpot = (k) => { if (me.mode === "bird") stopBeingBird(); if (me.held) putDown(); Sound.whoosh(); blink(() => { const s = SPOTS[k]; putMe(s.x, s.z + (k === "fair" ? 12 : 13), 0); }); };
 G3.travel = (id, first) => { if (me.mode === "bird") stopBeingBird(); if (me.held) putDown(); Sound.whoosh(); blink(() => { checkHouses(); const [side, a] = GATES[id][0], f = FARM_SPOTS[id], hw = YARD_W / 2 - 1.5, hh = YARD_H / 2 - 1.5, p = { s: [f.x + a, f.z + hh, 0], n: [f.x + a, f.z - hh, Math.PI], e: [f.x + hw, f.z + a, Math.PI / 2], w: [f.x - hw, f.z + a, -Math.PI / 2] }[side]; putMe(p[0], p[1], p[2]); switchFarm(id); const F3 = FARMS[id]; toast(first && F3.welcome ? F3.welcome : `${F3.emoji} ${F3.name}`, first ? 3400 : 1800); }); };
 G3.goTo = (to) => { if (to === "coop") { const B = world.houses[game.farm], p = B.at(B.doorX, 0, B.rampLen + 0.4); walkTo3(p.x, p.z, 0.5, () => { const a = B.at(B.doorX, 0, -1.3); walkTo3(a.x, a.z, 0.4); }); } };
 

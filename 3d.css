@@ -422,3 +422,15 @@ body.building .side { display: none; }
 /* HIC! */
 .hic { position: fixed; z-index: 34; left: 50%; top: 30%; font: 900 clamp(70px, 15vw, 170px)/1 "Marker Felt", "Chalkboard SE", var(--font); color: #ffcf4a; -webkit-text-stroke: 5px #7a2a0c; paint-order: stroke fill; pointer-events: none; animation: hic 1.5s both; }
 @keyframes hic { 0% { transform: translate(-50%, 20px) scale(.3) rotate(-8deg); opacity: 0; } 18% { transform: translate(-50%, 0) scale(1.15) rotate(5deg); opacity: 1; } 32% { transform: translate(-50%, 0) scale(1) rotate(-3deg); } 75% { opacity: 1; } 100% { transform: translate(-50%, -50px) scale(.95); opacity: 0; } }
+
+/* ---------- The painted map ---------- */
+.map-box { position: relative; width: min(100%, calc((100dvh - 210px) * 520 / 460)); min-width: 300px; margin: 0 auto 12px; }
+.map-box canvas { display: block; width: 100%; height: auto; border-radius: 26px 34px 24px 38px; filter: sepia(.28) contrast(1.05); box-shadow: 0 0 0 5px #5a3a22, 0 6px 18px rgba(40, 20, 5, .45); }
+.pin { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; padding: 0; border: 0; background: none; color: #fff; font: 800 13px/1.05 inherit; font-family: inherit; text-align: center; touch-action: manipulation; }
+.pin i { display: grid; place-items: center; width: 50px; height: 50px; font-size: 27px; font-style: normal; border-radius: 48% 52% 50% 46%; background: #6b4428; box-shadow: inset 0 0 0 3px #e9cf9c, 0 3px 7px rgba(0, 0, 0, .45); }
+.pin span { margin-top: 2px; font-size: 13px; font-weight: 900; white-space: nowrap; text-shadow: 0 1px 3px #000, 0 0 5px #000; }
+.pin.valley i { width: 60px; height: 60px; font-size: 33px; background: #a8481f; }
+.pin.shut i { background: #77706a; } .pin:active i { transform: scale(.92); }
+.pin.you, .pin.star { pointer-events: none; z-index: 2; margin: -58px 0 0 -4px; } .pin.star { margin-left: 26px; margin-top: -30px; } .pin.you i { width: 42px; height: 42px; font-size: 24px; } .pin.you::after { content: ""; margin-top: -1px; border: 8px solid transparent; border-top: 11px solid #fff; border-bottom: 0; } .pin.you i { background: #2f7fc2; box-shadow: inset 0 0 0 3px #fff, 0 0 0 4px rgba(255, 255, 255, .35); }
+.pin.star i { width: 44px; height: 44px; background: none; box-shadow: none; font-size: 36px; animation: starpulse 1.6s ease-in-out infinite; } @keyframes starpulse { 50% { transform: scale(1.22); } }
+@media (max-width: 560px), (max-height: 480px) { .pin i { width: 38px; height: 38px; font-size: 21px; } .pin.valley i { width: 44px; height: 44px; font-size: 25px; } .pin span { font-size: 11px; } .pin.you i, .pin.star i { width: 32px; height: 32px; font-size: 19px; } .pin.star i { font-size: 27px; } .pin.you, .pin.star { margin-top: -40px; } .pin.place span { font-size: 10px; } }

@@ -364,9 +364,10 @@ export function makeRig(L, opt) {
 /* P is a list of numbers from 0 to 1: walk, phase (where it is in its stride), down (eating), up (head high), call (ROAR!), sit, sleep,
    look, blink, beak (mouth open), flap (arms up and tail wiggling), wag, preen, roll, pitch, sink, air (jumping), swim, kick */
 export function pose(rig, P, dt) {
-  const b = rig.bones, s = rig.s, kit = rig.kit, S = kit.S, J = S.joints, T = shared.uTime.value, q0 = P.phase || 0, walk = P.walk || 0, sit = P.sit || 0, sleep = P.sleep || 0, down = P.down || 0, up = P.up || 0, swim = P.swim || 0, flap = (s.flap = damp(s.flap, P.flap || 0, 12, dt)), call = P.call || 0, side = P.preenSide || 1, pre = P.preen || 0;
-  s.breath += dt * (1.5 - sleep * 0.8); const br = Math.sin(s.breath * 1.7), big = S.biped ? 1 : 0.55, bodyY = -(kit.sink * sit) - (P.sink || 0) + (Math.abs(Math.sin(q0)) * 0.03 - 0.012) * walk * big + br * 0.003 - (P.tuck || 0) * 0.02, kd = lerp(kit.peck, kit.peckSit, sit), [n1, n2, hd] = S.S0.bend;
+  const b = rig.bones, s = rig.s, kit = rig.kit, S = kit.S, J = S.joints, T = shared.uTime.value, q0 = P.phase || 0, walk = P.walk || 0, sit = P.sit || 0, sleep = P.sleep || 0, down = P.down || 0, up = P.up || 0, swim = P.swim || 0, flap = (s.flap = damp(s.flap, P.flap || 0, 12, dt)), call = P.call || 0, run = P.run || 0, side = P.preenSide || 1, pre = P.preen || 0;
+  s.breath += dt * (1.5 - sleep * 0.8); const br = Math.sin(s.breath * 1.7), big = S.biped ? 1 : 0.55, bodyY = -(kit.sink * sit) - (P.sink || 0) + (Math.abs(Math.sin(q0 - run * 1.13)) * (0.03 + run * 0.02) - 0.012) * walk * lerp(big, 1, run) - run * J[0][1] * 0.07 + br * 0.003 - (P.tuck || 0) * 0.02, kd = lerp(kit.peck, kit.peckSit, sit), [n1, n2, hd] = S.S0.bend;
   const pitch = (S.biped ? kd * (S.S0.lean || LEAN) * down : 0) - call * 0.12 * big - up * 0.05 * big + (P.pitch || 0) + (P.tip || 0) * 0.5 + flap * 0.04, roll = Math.sin(q0) * 0.035 * walk + (P.roll || 0), sway = Math.sin(q0) * 0.06 * walk;
+  s.bodyY = bodyY;      // (so a rider bounces along with it)
   b[B.root].position.set(0, J[0][1] + bodyY, J[0][2]); b[B.root].rotation.set(pitch, sway * 0.6, roll); const ch = br * 0.008 - (S.biped ? 0 : down * 0.05) - up * 0.04; b[B.chest].rotation.set(ch, -sway, 0);
   // neck and head: a little bob with every step, like a pigeon
   const bob = Math.sin(q0 * 2) * 0.05 * walk * big, nod = kd * down, look = P.look || 0, zz = sleep * 0.72 * kit.peckSit * (1 - down), lift = up * 0.22 + call * 0.3; let bend = nod + zz;
@@ -378,14 +379,15 @@ export function pose(rig, P, dt) {
   const wag = (P.wag || 0) * Math.sin(T * 10) * 0.26 + flap * Math.sin(T * 12) * 0.2, tw = (k) => Math.sin(T * 0.9 + s.breath * 0.2 - k) * 0.07 * (1 - sleep) - Math.sin(q0 - k * 0.8) * 0.1 * walk + Math.sin(T * 4 - k) * 0.24 * swim, lift2 = (P.tailUp || 0) * 0.3 - pitch * 0.55 + call * 0.06;
   b[B.t1].rotation.set(lift2 + sit * 0.12, tw(0) + wag, 0); b[B.t2].rotation.set(lift2 * 0.6 - sit * 0.06, tw(1) + wag + sleep * 0.45 * side, 0); b[B.t3].rotation.set(lift2 * 0.3 - sit * 0.05, tw(2) + wag * 1.2 + sleep * 0.6 * side, 0);
   // legs: we know where each foot should be, so we work out how the hip and knee must bend to put it there
-  const cp = J[B.chest], cz = [cp[1] + bodyY, cp[2]], root = [J[0][1] + bodyY, J[0][2]], A = kit.stride * walk, wrap = (v) => v - Math.floor(v);
+  const cp = J[B.chest], cz = [cp[1] + bodyY, cp[2]], root = [J[0][1] + bodyY, J[0][2]], A = kit.stride * walk * (1 + run * 0.5), wrap = (v) => v - Math.floor(v);
   for (const L of kit.legs) {
     const right = L.b === B.HR || L.b === B.FR;
     if (L.hand) {          // little arms: they just hang, wave and wiggle
       const g = right ? -1 : 1, sw = Math.sin(q0 + (right ? PI : 0)) * 0.14 * walk; b[L.b].rotation.set(-pitch - ch - flap * (1.1 + Math.sin(T * 14 + (right ? 2 : 0)) * 0.35) + sw - call * 0.35 + sit * 0.3, 0, g * (flap * 0.5 + br * 0.015)); b[L.b + 1].rotation.set(flap * 0.5 - sw, 0, 0); b[L.b + 2].rotation.set(Math.sin(T * 1.7 + g) * 0.1 + flap * Math.sin(T * 16 + g) * 0.3, 0, 0); continue;
     }
-    const off = S.biped ? (right ? 0.5 : 0) : L.arm ? (right ? 0.78 : 0.28) : right ? 0.5 : 0, u = wrap(q0 / TAU + off), ST = 0.6; let z, y = 0, toe = 0;
-    if (u < ST) z = A * (1 - (2 * u) / ST); else { const v = (u - ST) / (1 - ST), e = v * v * (3 - 2 * v); z = A * (2 * e - 1); y = Math.sin(v * PI) * kit.stride * 0.42 * walk; toe = Math.sin(v * PI) * 0.5 * walk * (1 - v * 0.8); }
+    const off = S.biped ? (right ? 0.5 : 0) : L.arm ? (right ? 0.78 : 0.28) + run * 0.22 : right ? 0.5 : 0, u = wrap(q0 / TAU + off), ST = 0.6 - run * 0.24;      // ST: how much of each step the foot is on the ground. Running is less than half, so there's a moment when every foot is in the air!
+    let z, y = 0, toe = 0;
+    if (u < ST) z = A * (1 - (2 * u) / ST); else { const v = (u - ST) / (1 - ST), e = v * v * (3 - 2 * v); z = A * (2 * e - 1); y = Math.sin(v * PI) * kit.stride * (0.42 + run * 0.25) * walk; toe = Math.sin(v * PI) * 0.5 * walk * (1 - v * 0.8); }
     if (swim) { z += Math.sin(T * 4 + off * TAU) * 0.1 * swim; y += (0.06 + Math.cos(T * 4 + off * TAU) * 0.05) * swim; } const air = (P.air || 0) + (P.tuck || 0) * 0.7; y += air * J[0][1] * 0.16; toe += air * 0.5; if (P.kick && L.b === B.HL) { z += P.kick * 0.14; y += Math.abs(P.kick) * 0.06; }
     if (sit) { z += sit * (L.arm ? 0.1 : S.biped ? 0.06 : 0.12) * J[0][1]; if (!S.biped) y -= sit * (L.ank[0] * 0.25); }
     let h = turn([L.hip[0] + bodyY, L.hip[1]], root, pitch), par = pitch; if (L.arm) { const c2 = turn(cz, root, pitch), h2 = [L.hip[0] - cp[1], L.hip[1] - cp[2]], a = pitch + ch; h = [c2[0] + h2[0] * Math.cos(a) - h2[1] * Math.sin(a), c2[1] + h2[1] * Math.cos(a) + h2[0] * Math.sin(a)]; par = a; }
