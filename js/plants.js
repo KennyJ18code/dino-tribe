@@ -10,7 +10,7 @@ import * as THREE from "../lib/three.module.js";
 import { seeded, clamp, lerp, smooth, TAU, HALF, heightAt, normalAt, maskAt, waterAt, forestAt, pathAt, FARM_SPOTS, SPOTS, POOLS, YARD_W, YARD_H, SEA, LAKE } from "./world.js";
 import { shared, GLSL_GRASS, GLSL_HEIGHT, isClear } from "./land.js";
 import { threeSides } from "./kit.js";
-import { photoOf, scansOf, photo, barkCanvas, leafCanvas, tex, normalTex, canvas, plainNoiseCanvas } from "./textures.js";
+import { photoOf, scansOf, cardOf, barkCanvas, leafCanvas, tex, normalTex, canvas, plainNoiseCanvas } from "./textures.js";
 
 export const season = { uFall: { value: 0 }, uBare: { value: 0 }, uBloom: { value: 0 } };   // leaves turn orange, drop, or blossom
 
@@ -67,7 +67,7 @@ export function tube(points, radii, sides = 8, vScale = 0.5) {
 export function makeGrass(scene, count, radius) {
   const R = seeded(5), g = new THREE.InstancedBufferGeometry(), pos = [], idx = [], BL = 5;
   // Real grass! tufts.webp has four photos of real tufts (see tools/grass_cards.py). Each clump is three photos in a ring, leaning outward like a real tuft.
-  const real = photo("tufts"), uvs = [];
+  const real = cardOf("tufts", true), uvs = [];
   if (real) for (const turn of [0, 2.2, 4.1]) { const c = Math.cos(turn), s = Math.sin(turn), o = pos.length / 4; for (const y of [0, 0.5, 1]) for (const x of [-0.5, 0, 0.5]) { const out = 0.1 + y * (0.3 + y * 0.28) - x * x * 0.5; pos.push(x * c + s * out, y, x * s - c * out, y); uvs.push(x + 0.5, y); } for (const q of [0, 1, 3, 4]) idx.push(o + q, o + q + 1, o + q + 3, o + q + 1, o + q + 4, o + q + 3); }
   else for (let b = 0; b < BL; b++) {
     const a = R(TAU), r = R(0.02, 0.15), ox = Math.cos(a) * r, oz = Math.sin(a) * r, f = R(TAU), h = R(0.5, 1), w = R(0.0055, 0.0105), lean = R(0.12, 0.58), o = pos.length / 4;
@@ -81,10 +81,10 @@ export function makeGrass(scene, count, radius) {
   for (let i = 0; i < count; i++) inst.set([R(0, radius * 2), R(0, radius * 2), R(TAU) + (i % 20 < 9 ? 10 : 0), R()], i * 4);      // (+10 means: one of the extra tufts that stay close to you)
   g.setAttribute("aInst", new THREE.InstancedBufferAttribute(inst, 4)); g.instanceCount = count;
   const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
-  const tuft = real && tex(real, { repeat: false }); if (real) mat.defines = { TUFTS: 1 };
+  if (real) mat.defines = { TUFTS: 1 };
   const yards = Object.values(FARM_SPOTS).map((f) => new THREE.Vector4(f.x, f.z, YARD_W / 2, YARD_H / 2));
   mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, shared, { uTuft: { value: tuft || null }, uYards: { value: yards }, uRadius: { value: radius } });
+    Object.assign(s.uniforms, shared, { uTuft: { value: real }, uYards: { value: yards }, uRadius: { value: radius } });
     s.vertexShader = s.vertexShader.replace("#include <common>", /* glsl */`#include <common>
       attribute vec4 aPos, aInst; uniform vec3 uCam; uniform float uTime, uWind, uRadius; uniform vec4 uYards[4]; varying float vT; varying vec2 vP; varying float vSeed;
       #ifdef TUFTS
@@ -406,7 +406,7 @@ export function makeSmallThings(scene, quality, mats) {
   const rocks = (real.length ? [...real, ...scansOf("boulder")] : [1, 2, 3].map((s) => rockGeometry(s * 7))).map((g) => add(g, rockMat, { shadow: true, max: 130, color: true }));
   const stumps = scansOf("stump").map((g) => add(g, threeSides(new THREE.MeshStandardMaterial({ ...photoOf("bark"), roughness: 1 }), 1.1, 0.6), { shadow: true, max: 80 }));
   // Scanned plants. They have lots of triangles, so they are only used close to you. Farther away you see the simple fern.
-  const leafy = (kind, tint, o) => { if (!photo(kind)) return []; const c = canvas(512); c.getContext("2d").drawImage(photo(kind), 0, 0); const t = tex(c, { repeat: false }); t.flipY = false; const m = leafMaterial("palm", tint, t); return scansOf(kind).map((g) => { paint(g, "#ffffff"); const n = g.attributes.normal; for (let i = 0; i < n.count; i++) { const v = V3(n.getX(i) * 0.5, Math.abs(n.getY(i)) * 0.5 + 0.7, n.getZ(i) * 0.5).normalize(); n.setXYZ(i, v.x, v.y, v.z); } return add(g, m, o); }); };
+  const leafy = (kind, tint, o) => { const t = cardOf(kind, false); if (!t) return []; const m = leafMaterial("palm", tint, t); return scansOf(kind).map((g) => { paint(g, "#ffffff"); const n = g.attributes.normal; for (let i = 0; i < n.count; i++) { const v = V3(n.getX(i) * 0.5, Math.abs(n.getY(i)) * 0.5 + 0.7, n.getZ(i) * 0.5).normalize(); n.setXYZ(i, v.x, v.y, v.z); } return add(g, m, o); }); };
   const NEAR = 15, ferns = leafy("fern", "#d8f0b8", { max: NEAR }), jungle = leafy("leafy", "#c8e8b0", { max: 26, shadow: true }); if (ferns.length) { fern.min = NEAR * quality.small; fern.spots.push = function (s) { ferns[this.length % ferns.length].spots.push(s); return Array.prototype.push.call(this, s); }; }
   // mushrooms
   const cap = new THREE.SphereGeometry(0.11, 10, 6, 0, TAU, 0, Math.PI * 0.55).scale(1, 0.75, 1).translate(0, 0.13, 0), stalk = new THREE.CylinderGeometry(0.028, 0.042, 0.16, 7).translate(0, 0.07, 0), dots = [0, 1, 2, 3, 4].map((i) => new THREE.SphereGeometry(0.016, 5, 4).translate(Math.cos(i * 1.3) * 0.066, 0.187 - (i % 2) * 0.014, Math.sin(i * 1.3) * 0.066));

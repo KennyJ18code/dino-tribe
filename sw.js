@@ -12,7 +12,7 @@
   If you change the game, bump the version number below.
   ================================================================
 */
-const VERSION = "dinofarm-v1";
+const VERSION = "dinofarm-v2";
 const FONTS = "dinofarm-fonts";
 const FILES = [
   "./",
@@ -27,12 +27,14 @@ const FILES = [
   "favicon-32.png",
   "./lib/three.core.js",
   "./lib/three.module.js",
+  "./lib/libktx_read.js", "./lib/libktx_read.wasm", "./js/squeeze.js",
+  "./tex/bark-bumps.ktx2", "./tex/bark.ktx2", "./tex/boulder-bumps.ktx2", "./tex/boulder.ktx2", "./tex/cliff-bumps.ktx2", "./tex/cliff.ktx2", "./tex/cloth-bumps.ktx2", "./tex/cloth.ktx2", "./tex/dino-ankylosaurus.ktx2", "./tex/dino-brachiosaurus.ktx2", "./tex/dino-dilophosaurus.ktx2", "./tex/dino-gallimimus.ktx2", "./tex/dino-oviraptor.ktx2", "./tex/dino-pachycephalosaurus.ktx2", "./tex/dino-parasaurolophus.ktx2", "./tex/dino-spinosaurus.ktx2", "./tex/dino-stegosaurus.ktx2", "./tex/dino-therizinosaurus.ktx2", "./tex/dino-trex.ktx2", "./tex/dino-triceratops.ktx2", "./tex/dino-velociraptor.ktx2", "./tex/fern.ktx2", "./tex/ground-cliff-bumps.ktx2", "./tex/ground-cliff.ktx2", "./tex/ground-forest-bumps.ktx2", "./tex/ground-forest.ktx2", "./tex/ground-grass-bumps.ktx2", "./tex/ground-grass.ktx2", "./tex/ground-path-bumps.ktx2", "./tex/ground-path.ktx2", "./tex/ground-sand-bumps.ktx2", "./tex/ground-sand.ktx2", "./tex/hide-bumps.ktx2", "./tex/hide.ktx2", "./tex/leafy.ktx2", "./tex/palm-bumps.ktx2", "./tex/palm.ktx2", "./tex/pine-bumps.ktx2", "./tex/pine.ktx2", "./tex/planks-bumps.ktx2", "./tex/planks.ktx2", "./tex/stones-bumps.ktx2", "./tex/stones.ktx2", "./tex/thatch-bumps.ktx2", "./tex/thatch.ktx2", "./tex/tufts.ktx2",
   "./js/animals.js",
   "./js/bag.js",
   "./js/dinos.js",
   "./js/volcano.js", "./js/shine.js",
-  "./tex/grass.jpg", "./tex/grass-bumps.jpg", "./tex/path.jpg", "./tex/path-bumps.jpg", "./tex/cliff.jpg", "./tex/cliff-bumps.jpg", "./tex/sand.jpg", "./tex/sand-bumps.jpg", "./tex/forest.jpg", "./tex/forest-bumps.jpg", "./tex/boulder.jpg", "./tex/boulder-bumps.jpg", "./tex/bark.jpg", "./tex/bark-bumps.jpg", "./tex/pine.jpg", "./tex/pine-bumps.jpg", "./tex/palm.jpg", "./tex/palm-bumps.jpg", "./tex/planks.jpg", "./tex/planks-bumps.jpg", "./tex/thatch.jpg", "./tex/thatch-bumps.jpg", "./tex/stones.jpg", "./tex/stones-bumps.jpg", "./tex/cloth.jpg", "./tex/cloth-bumps.jpg", "./tex/hide.jpg", "./tex/hide-bumps.jpg", "./tex/fern.webp", "./tex/tufts.webp", "./tex/leafy.webp", "./tex/scans.json", "./tex/scans.bin",
-  "./tex/dinos.json", "./tex/dinos.bin", "./tex/dino-trex.webp", "./tex/dino-triceratops.webp", "./tex/dino-stegosaurus.webp", "./tex/dino-parasaurolophus.webp", "./tex/dino-brachiosaurus.webp", "./tex/dino-therizinosaurus.webp", "./tex/dino-velociraptor.webp", "./tex/dino-spinosaurus.webp", "./tex/dino-gallimimus.webp", "./tex/dino-pachycephalosaurus.webp", "./tex/dino-ankylosaurus.webp", "./tex/dino-oviraptor.webp", "./tex/dino-dilophosaurus.webp",
+  "./tex/boulder.jpg", "./tex/scans.json", "./tex/scans.bin",
+  "./tex/dinos.json", "./tex/dinos.bin", 
   "./js/tablet.js",
   "./js/say.js",
   "./js/boot.js",

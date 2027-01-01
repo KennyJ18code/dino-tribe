@@ -1,15 +1,17 @@
 /*
   ================================================================
-   textures.js — EVERY SURFACE IS PAINTED BY CODE
+   textures.js — WHAT EVERY SURFACE LOOKS LIKE
   ================================================================
-  There are no picture files in this game. Grass, bark, feathers, wood
-  and rocks are all drawn here, stroke by stroke, when the game starts.
+  The game has photos of real grass, bark and rock in the tex folder. If
+  they can't be opened, everything is drawn here instead, stroke by stroke,
+  so the game always works.
 
   A "normal map" is a second picture that tells the light which way each
   tiny bump is facing, so flat things look rough or wrinkly.
 */
 import * as THREE from "../lib/three.module.js";
 import { seeded, clamp, TAU } from "./world.js";
+import { squeezed, squeezedStack } from "./squeeze.js";
 
 export function canvas(w, h = w) { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
 const ctxOf = (c) => c.getContext("2d", { willReadFrequently: true });
@@ -49,10 +51,19 @@ export function normalTex(cv, strength, repeat = true) {
 
 // ---------- Photos of real rock, bark and ground (the tex folder) ----------
 // If a photo can't be loaded, the game paints its own picture instead, so it always works.
-const PHOTOS = ["grass", "path", "cliff", "sand", "forest", "boulder", "bark", "pine", "palm", "planks", "thatch", "stones", "cloth", "hide"], photos = new Map(), scans = {};
+const PHOTOS = ["grass", "path", "cliff", "sand", "forest", "boulder", "bark", "pine", "palm", "planks", "thatch", "stones", "cloth", "hide"], photos = new Map(), scans = {}, GROUND = ["grass", "path", "cliff", "sand", "forest"], small3 = new Map(); let ground = null;
 export async function loadPhotos(small) {
-  await Promise.all(PHOTOS.flatMap((n) => [n, n + "-bumps"]).map(async (n) => { try { const im = new Image(); im.src = "tex/" + n + ".jpg"; await im.decode(); photos.set(n, im); } catch (e) { /* paint it instead */ } }));
-  for (const n of ["fern", "leafy", "tufts"]) try { const im = new Image(); im.src = "tex/" + n + ".webp"; await im.decode(); photos.set(n, im); } catch (e) { /* no photo leaves */ }
+  // First try the squeezed pictures. They take up much less of the iPad's memory. (See squeeze.js.)
+  const load = (n) => { const im = new Image(); im.src = "tex/" + n; return im.decode().then(() => im); };
+  try {
+    const skip = small ? 1 : 0, [color, normal, , rock] = await Promise.all([
+      squeezedStack(GROUND.map((n) => "ground-" + n), { skip }), squeezedStack(GROUND.map((n) => `ground-${n}-bumps`), { srgb: false, skip }),
+      Promise.all(PHOTOS.filter((n) => !GROUND.includes(n) || n === "cliff").map(async (n) => { const [map, normalMap] = await Promise.all([squeezed(n), squeezed(n + "-bumps", { srgb: false })]); small3.set(n, { map, normalMap }); })), load("boulder.jpg"),
+      ...["fern", "leafy", "tufts"].map(async (n) => small3.set(n, await squeezed(n, { repeat: false })))]);
+    ground = { color, normal }; photos.set("boulder", rock);      // (the stone menus are painted with the rock photo)
+  } catch (e) { small3.clear(); console.info("using the normal pictures:", e.message || e); }
+  if (!ground) await Promise.all(PHOTOS.flatMap((n) => [n, n + "-bumps"]).map(async (n) => { try { const im = new Image(); im.src = "tex/" + n + ".jpg"; await im.decode(); photos.set(n, im); } catch (e) { /* paint it instead */ } }));
+  if (!ground) for (const n of ["fern", "leafy", "tufts"]) try { const im = new Image(); im.src = "tex/" + n + ".webp"; await im.decode(); photos.set(n, im); } catch (e) { /* no photo leaves */ }
   try { unpack(await (await fetch("tex/scans.json")).json(), await (await fetch("tex/scans.bin")).arrayBuffer()); } catch (e) { /* use the rocks made by code */ }
   S = small ? 512 : 1024;
 }
@@ -65,7 +76,9 @@ export const scansOf = (kind) => scans[kind] || [], photo = (n) => photos.get(n)
 const picture = (n, w, h = w) => { const c = canvas(w, h); ctxOf(c).drawImage(photos.get(n), 0, 0, w, h); return c; };
 const has = (n) => photos.has(n) && photos.has(n + "-bumps");
 // Everything a material needs: its picture and its bumps. Gives back null if there is no photo.
-export function photoOf(n, w = 512) { return has(n) ? { map: tex(picture(n, w)), normalMap: tex(picture(n + "-bumps", w), { srgb: false }) } : null; }
+// A cut-out picture, like a fern leaf or a tuft of grass. flip: is it upside down?
+export function cardOf(n, flip) { if (small3.has(n)) return small3.get(n); if (!photos.has(n)) return null; const im = photos.get(n), t = tex(picture(n, im.width, im.height), { repeat: false }); t.flipY = flip; return t; }
+export function photoOf(n, w = 512) { if (small3.has(n)) return { ...small3.get(n) }; return has(n) ? { map: tex(picture(n, w)), normalMap: tex(picture(n + "-bumps", w), { srgb: false }) } : null; }
 
 // ---------- The ground: five pictures stacked in one "texture array" ----------
 let S = 512;
@@ -121,6 +134,7 @@ function forestGround() {
   return c;
 }
 export function groundArrays() {
+  if (ground) return ground;
   const names = ["grass", "path", "cliff", "sand", "forest"], real = names.every(has); if (!real) S = 512; const cs = real ? names.map((q) => picture(q, S)) : [grassGround(), dirtGround(), rockGround(), sandGround(), forestGround()], n = cs.length;
   const col = new Uint8Array(S * S * 4 * n), nor = new Uint8Array(S * S * 4 * n), str = [3.2, 2.6, 4, 1.6, 3.4];
   cs.forEach((c, i) => {

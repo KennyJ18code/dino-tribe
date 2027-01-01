@@ -18,6 +18,7 @@
 */
 import * as THREE from "../lib/three.module.js";
 import { clamp, lerp, smooth, damp, seeded, TAU } from "./world.js";
+import { squeezed } from "./squeeze.js";
 import { shared } from "./land.js";
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;
@@ -139,7 +140,8 @@ const sculpts = {};
 export async function loadSculpts(small) {
   try {
     const [list, buf] = await Promise.all([fetch("tex/dinos.json").then((r) => r.json()), fetch("tex/dinos.bin").then((r) => r.arrayBuffer())]), L = new THREE.TextureLoader();
-    await Promise.all(Object.entries(list).map(async ([kind, e]) => { const t = await L.loadAsync(`tex/dino-${kind}.webp`); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; if (small) { const c = document.createElement("canvas"); c.width = c.height = t.image.width / 2; c.getContext("2d").drawImage(t.image, 0, 0, c.width, c.width); t.image = c; } t.needsUpdate = true; const S = { map: t }; for (const k in e) { const [type, at, n] = e[k], A = { f: Float32Array, h: Int16Array, b: Int8Array, B: Uint8Array, H: Uint16Array }[type]; S[k] = new A(buf, at, n); } sculpts[kind] = S; }));
+    await Promise.all(Object.entries(list).map(async ([kind, e]) => { let t; try { t = await squeezed("dino-" + kind, { srgb: false, repeat: false, aniso: 4, skip: small ? 1 : 0 }); } catch (e) { t = await L.loadAsync(`tex/dino-${kind}.webp`); }      // (the squeezed picture, or the normal one)
+      if (!t.isCompressedTexture) { t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; if (small) { const c = document.createElement("canvas"); c.width = c.height = t.image.width / 2; c.getContext("2d").drawImage(t.image, 0, 0, c.width, c.width); t.image = c; } t.needsUpdate = true; } const S = { map: t }; for (const k in e) { const [type, at, n] = e[k], A = { f: Float32Array, h: Int16Array, b: Int8Array, B: Uint8Array, H: Uint16Array }[type]; S[k] = new A(buf, at, n); } sculpts[kind] = S; }));
   } catch (e) { console.warn("no sculptures, so using the simple ones", e); }
 }
 class Skin {

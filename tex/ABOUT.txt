@@ -10,3 +10,6 @@ tufts = pictures of grass_medium_01 and grass_medium_02, taken with tools/grass_
 in 3D: rock_moss_set_01, rock_moss_set_02, boulder_01, namaqualand_boulder_05, tree_stump_01.
 
 dino-*.webp, dinos.bin and dinos.json were sculpted for this game in Blender. See tools/sculpt.py and tools/pack_dinos.py.
+
+The .ktx2 files are the same pictures, squeezed so they take less of the iPad's memory. See tools/pack_textures.py.
+If you change a picture, run that tool again. The jpg and webp files are the backup.
