@@ -7,7 +7,7 @@
   stamp it in lots of places. That's called "instancing".
 */
 import * as THREE from "../lib/three.module.js";
-import { seeded, clamp, lerp, smooth, TAU, HALF, heightAt, normalAt, maskAt, waterAt, forestAt, pathAt, FARM_SPOTS, SPOTS, POOLS, YARD_W, YARD_H, SEA, LAKE } from "./world.js";
+import { seeded, clamp, lerp, smooth, TAU, HALF, heightAt, normalAt, maskAt, waterAt, forestAt, pathAt, before, gameLand, FARM_SPOTS, SPOTS, POOLS, YARD_W, YARD_H, SEA, LAKE } from "./world.js";
 import { shared, GLSL_GRASS, GLSL_HEIGHT, isClear } from "./land.js";
 import { threeSides } from "./kit.js";
 import { photoOf, scansOf, cardOf, barkCanvas, leafCanvas, tex, normalTex, canvas, plainNoiseCanvas } from "./textures.js";
@@ -313,11 +313,12 @@ export function makeForest(scene, quality) {
   const of = (k) => types.filter((t) => t.kind === k), put = (k, x, z, s = R(0.8, 1.2), solid = true) => {
     const list = of(k), t = list[Math.floor(R(list.length))], n = normalAt(x, z);
     const m = new THREE.Matrix4().compose(V3(x, heightAt(x, z), z), new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), V3(n.x * 0.15, 1, n.z * 0.15).normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), R(TAU))), V3(s, s * R(0.92, 1.12), s));
-    const shade = R(0.78, 1.08), warm = R(-0.07, 0.09);
+    const shade = R(0.78, 1.08), warm = R(-0.07, 0.09); if (gameLand(x, z, 1.5)) return;      // (the mini games need room)
     t.spots.push({ m, x, z, y: heightAt(x, z), c: new THREE.Color(shade + warm, shade, shade - warm * 0.5) });
     if (solid) addSolid(x, z, t.r * s);
   };
   // scatter: try lots of spots, keep the ones that suit a tree
+  before(true);
   const used = new Map(), free = (x, z, d) => { const c = 6; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const p of used.get(Math.floor(x / c) + i + "," + (Math.floor(z / c) + j)) || []) if (Math.hypot(p[0] - x, p[1] - z) < d) return false; const k = Math.floor(x / c) + "," + Math.floor(z / c); if (!used.has(k)) used.set(k, []); used.get(k).push([x, z]); return true; };
   for (let i = 0; i < 15000; i++) {
     const x = R(-HALF + 6, HALF - 6), z = R(-HALF + 6, HALF - 6), h = heightAt(x, z), f = forestAt(x, z);
@@ -337,6 +338,8 @@ export function makeForest(scene, quality) {
   // each farm's own special tree
   const own = (f, fx, fz, k, s) => put(k, FARM_SPOTS[f].x + (fx - 0.5) * YARD_W, FARM_SPOTS[f].z + (fz - 0.5) * YARD_H, s);
   own("backyard", 0.93, 0.08, "araucaria", 1); own("pond", 0.95, 0.06, "willow", 1.05); own("meadow", 0.92, 0.1, "treefern", 1.4); own("lagoon", 0.94, 0.2, "palm", 1); own("lagoon", 0.36, 0.05, "palm", 1.1); own("lagoon", 0.9, 0.93, "palm", 0.9);
+
+  before(false); for (const t of types) for (const q of t.spots) { const y = heightAt(q.x, q.z); q.m.elements[13] += y - q.y; q.y = y; }
 
   const NEAR = quality.treeNear, meshes = [];
   for (const t of types) {
@@ -390,7 +393,7 @@ export function rockGeometry(seed, detail = 2, flat = 0.72) {
 export function makeSmallThings(scene, quality, mats) {
   const group = new THREE.Group(); group.name = "small"; const R = seeded(99), kinds = [];
   const add = (geo, mat, { shadow = false, max = 60, color = false } = {}) => { const k = { geo, mat, shadow, max: max * quality.small, spots: [], color }; kinds.push(k); return k; };
-  const put = (k, x, z, s, sink = 0, tilt = 0.5, sy = 1) => { const n = normalAt(x, z), y = heightAt(x, z) - sink; k.spots.push({ x, z, m: new THREE.Matrix4().compose(V3(x, y, z), new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), V3(n.x * tilt, 1, n.z * tilt).normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), R(TAU))), V3(s, s * sy, s)), c: new THREE.Color().setScalar(R(0.75, 1.1)) }); };
+  const put = (k, x, z, s, sink = 0, tilt = 0.5, sy = 1) => { const n = normalAt(x, z), y = heightAt(x, z) - sink; k.spots.push({ x, z, m: new THREE.Matrix4().compose(V3(x, y, z), new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), V3(n.x * tilt, 1, n.z * tilt).normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), R(TAU))), V3(s, s * sy, s)), c: new THREE.Color().setScalar(R(0.75, 1.1)) }); if (gameLand(x, z, 0.5)) k.spots.pop(); };
   // flowers: a stem and a tilted flower head
   const ft = tex(petalCanvas(), { repeat: false }), flowerMat = new THREE.MeshLambertMaterial({ map: ft, alphaTest: 0.4, side: THREE.DoubleSide });
   const stemMat = new THREE.MeshLambertMaterial({ color: "#4e7a2c", side: THREE.DoubleSide });
@@ -423,6 +426,7 @@ export function makeSmallThings(scene, quality, mats) {
   const logs = add(tube([V3(-1.5, 0.2, 0), V3(-0.4, 0.24, 0.05), V3(0.6, 0.22, -0.04), V3(1.5, 0.2, 0.03)], [0.26, 0.24, 0.22, 0.17], 9), mats.araucaria.wood, { shadow: true, max: 90 });
 
   const ok = (x, z, pad = 1) => heightAt(x, z) > waterAt(x, z) + 0.15 && !inYard(x, z, pad) && !nearSpot(x, z, -4) && pathAt(x, z).d > 1.6;
+  before(true);
   for (let i = 0; i < 9000; i++) {
     const x = R(-HALF + 5, HALF - 5), z = R(-HALF + 5, HALF - 5); if (!ok(x, z)) continue;
     const f = maskAt(x, z, 2), gr = maskAt(x, z, 3), ny = normalAt(x, z).y, h = heightAt(x, z), dMeadow = Math.hypot(x - 112, z + 92);
@@ -430,12 +434,13 @@ export function makeSmallThings(scene, quality, mats) {
     else if (gr > 0.6 && f < 0.3 && R() < 0.22 + 0.6 * smooth(90, 40, dMeadow)) { const k = Math.floor(R(4)); for (let q = 0; q < 3 + 4 * smooth(100, 50, dMeadow); q++) { const a = x + R(-3, 3), b = z + R(-3, 3); if (ok(a, b)) put(flowers[k], a, b, R(0.8, 1.25)); } }
     else if (f > 0.25 && ny > 0.8) { const q = R(); if (jungle.length && R() < 0.14) { for (let m = 0; m < 2; m++) put(jungle[m % jungle.length], x + R(-1.2, 1.2), z + R(-1.2, 1.2), R(3.2, 6.5), 0.03); } if (stumps.length && R() < 0.03) { put(stumps[0], x + 2, z, R(0.55, 0.9), 0.12, 0.8); } if (q < 0.5) for (let m = 0; m < 2; m++) put(fern, x + R(-1, 1) * m, z + R(-1, 1) * m, R(1, 2.3)); else if (q < 0.66) { for (let m = 0; m < 4; m++) put(shroom, x + R(-0.5, 0.5), z + R(-0.5, 0.5), R(0.6, 1.5)); } else if (q < 0.72) put(logs, x, z, R(0.8, 1.3), 0.05, 0.9); else if (q < 0.85) put(bushes[i % 2], x, z, R(0.7, 1.4), 0.1); }
     else if (R() < 0.1 && gr > 0.3) put(bushes[i % 2], x, z, R(0.7, 1.5), 0.1);
-    if (R() < 0.05 + smooth(0.95, 0.8, ny) * 0.35) { const s = R() < 0.12 ? R(1.2, 2.6) : R(0.2, 0.8); put(rocks[i % rocks.length], x, z, s, s * 0.25, 1, R(0.7, 1.2)); if (s > 0.9) addSolid(x, z, s * 0.85); }
+    if (R() < 0.05 + smooth(0.95, 0.8, ny) * 0.35) { const s = R() < 0.12 ? R(1.2, 2.6) : R(0.2, 0.8); put(rocks[i % rocks.length], x, z, s, s * 0.25, 1, R(0.7, 1.2)); if (s > 0.9 && !gameLand(x, z, 0.5)) addSolid(x, z, s * 0.85); }
     void h;
   }
   // around each farm's fence, and along the water
   for (const f of Object.values(FARM_SPOTS)) for (let i = 0; i < 70; i++) { const a = R(TAU), x = f.x + clamp(Math.cos(a) * 1.6, -1, 1) * (YARD_W / 2 + R(1, 4)), z = f.z + clamp(Math.sin(a) * 1.6, -1, 1) * (YARD_H / 2 + R(1, 4)); if (pathAt(x, z).d > 3 && maskAt(x, z, 3) > 0.4) put(R() < 0.35 ? bushes[i % 2] : flowers[i % 4], x, z, R(0.7, 1.15), 0.03); }
   for (let i = 0; i < 260; i++) { const a = R(TAU), q = i % 3 ? LAKE : POOLS.pond, k = R(1.0, 1.09), x = q.x + Math.cos(a) * q.rx * k, z = q.z + Math.sin(a) * q.rz * k; if (Math.abs(heightAt(x, z) - q.y) < 0.4 && Math.sin(a * 3 + q.x) > -0.2) put(reeds, x, z, R(0.7, 1.15)); }
+  for (const k of kinds) for (const q of k.spots) { const a = heightAt(q.x, q.z); before(false); q.m.elements[13] += heightAt(q.x, q.z) - a; before(true); } before(false);
   for (const k of kinds) { k.mesh = new THREE.InstancedMesh(k.geo, k.mat, Math.max(1, k.spots.length)); k.mesh.count = 0; k.mesh.castShadow = k.shadow; k.mesh.receiveShadow = true; k.mesh.frustumCulled = false; if (k.color) k.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, k.spots.length) * 3).fill(1), 3); group.add(k.mesh); }
   scene.add(group);
   const last = V3(1e9, 0, 0);

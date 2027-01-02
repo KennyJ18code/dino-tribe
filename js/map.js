@@ -10,10 +10,11 @@
   spot at a time, and picks a color. So if you change the land in
   world.js, the map changes too!
 */
-import { heightAt, waterAt, forestAt, FARM_SPOTS, SPOTS, PATHS, clamp, lerp } from "./world.js";
+import { heightAt, waterAt, forestAt, FARM_SPOTS, SPOTS, PATHS, GAME_SPOTS, clamp, lerp } from "./world.js";
 import { me } from "./player.js";
 import { nowStep } from "./story.js";
 import { say } from "./say.js";
+import { G } from "./games.js";
 
 const X0 = -254, X1 = 266, Z0 = -262, Z1 = 198, WW = X1 - X0, HH = Z1 - Z0;      // the part of the world you can see on the map
 // picture, name, which spot in world.js it is, and a nudge [right, down] so the buttons don't sit on top of each other
@@ -43,6 +44,7 @@ window.renderMap = function () {
     pin(box, "valley" + (open ? "" : " shut"), open ? F.emoji : "🔒", F.name, S.x, S.z, () => { if (open) window.travelTo(id); else { const t = `${F.name} is still closed. Follow your story to open it!`; toast(t, 2600); say(t); } });
   }
   for (const [emoji, name, k, right, down] of PLACES) pin(box, "place", emoji, name, SPOTS[k].x + right, SPOTS[k].z + down, () => { hideSheet(); window.BIRD3D.goSpot(k); });
+  for (const g of G.list) { const s = GAME_SPOTS[g.spot]; pin(box, "game", g.emoji, "", s.x - (g.id === "hide" ? 26 : 0), s.z + (g.id === "hide" ? 4 : 0), () => { hideSheet(); window.BIRD3D.goGame(g); }).setAttribute("aria-label", g.name); }
   // If you or the star are right at a place that got nudged, nudge them too
   const near = (x, z) => { const q = PLACES.find(([, , k]) => Math.hypot(SPOTS[k].x - x, SPOTS[k].z - z) < 20); return q ? [x + q[3], z + q[4]] : [x, z]; };
   const st = nowStep(), p = st && st.at ? st.at() : null; if (p) pin(box, "star", "⭐", "", ...near(p[0], p[1]));

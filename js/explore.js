@@ -10,7 +10,7 @@
   the good berry bushes are. game.x3.picked remembers what you took.
 */
 import * as THREE from "../lib/three.module.js";
-import { seeded, clamp, damp, heightAt, waterAt, normalAt, forestAt, pathAt, TAU, SPOTS, FARM_SPOTS, YARD_W, YARD_H, LAKE, HALF } from "./world.js";
+import { seeded, clamp, damp, heightAt, waterAt, normalAt, forestAt, pathAt, TAU, SPOTS, FARM_SPOTS, YARD_W, YARD_H, LAKE, HALF, before, gameLand } from "./world.js";
 import { Kit, V3 } from "./kit.js";
 import { makeRig, pose } from "./dinos.js";
 import { me } from "./player.js";
@@ -37,6 +37,7 @@ const SAY = { wood: "🪵 Pick up sticks", stone: "🪨 Pick up stones", berry: 
 const spots = [];
 const openLand = (x, z) => heightAt(x, z) > waterAt(x, z) + 0.2 && normalAt(x, z).y > 0.84 && !Object.values(FARM_SPOTS).some((f) => Math.abs(x - f.x) < YARD_W / 2 + 1.5 && Math.abs(z - f.z) < YARD_H / 2 + 1.5) && !["farmhouse", "redbarn", "market", "cottage1", "cottage2", "cottage3", "lighthouse"].some((s) => Math.hypot(x - SPOTS[s].x, z - SPOTS[s].z) < 11);
 function scatterThem() {
+  before(true);      // (see world.js: these were here before the mini games were)
   const R = seeded(4242), add = (kind, x, z, id) => { spots.push({ kind, x, z, id: id || `${kind}${spots.length}`, s: R() }); };
   // lots of wood and stone near home, and more the further you go
   const far = (x, z) => Math.hypot(x, z); let n = { wood: 0, stone: 0, berry: 0, mushroom: 0, fossil: 0 };
@@ -47,6 +48,7 @@ function scatterThem() {
   add("lens", SPOTS.camp.x + 5, SPOTS.camp.z + 4, "lensA"); add("lens", SPOTS.lookout.x + 3, SPOTS.lookout.z + 3, "lensB"); add("lens", SPOTS.oldbarn.x - 8, SPOTS.oldbarn.z + 9, "lensC");
   [[-20, 46], [72, 62], [48, 14], [6, 62], [88, 80], [34, 68], [-34, 26], [60, 96]].forEach(([x, z], i) => add("lantern", x, z, "lan" + i));
   [[-94, -66], [-122, -94], [-142, -112]].forEach(([x, z], i) => add("track", x + 2.2, z, "track" + i));
+  before(false); for (let i = spots.length - 1; i >= 0; i--) if (gameLand(spots[i].x, spots[i].z, 0.5)) spots.splice(i, 1);
 }
 // Is this thing out there right now?
 function out(s) {

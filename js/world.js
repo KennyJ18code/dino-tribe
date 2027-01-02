@@ -87,6 +87,16 @@ export const SPOTS = {
   clearing:  { x: -132, z: -84, y: 12, r: 9 },       // where the wild birds live
   range:     { x: -196, z: -92, y: 15, r: 20 },      // the bison range
 };
+// ---------- Mini games ----------
+// Where each mini game is, and how big its flat, open patch of ground is
+export const GAME_SPOTS = {
+  race:  { x: 84, z: 168, r: 9 },       // the race track by the sea
+  drums: { x: 150, z: -24, r: 10 },     // the drum circle by the east jungle
+  hide:  { x: -14, z: 98, r: 10 },      // hide and seek by the south jungle
+  dig:   { x: 30, z: -96, r: 15 },      // the bone garden up north
+};
+// The race track. It's a loop: the last point joins back up with the first one.
+export const TRACK = [[62, 176], [88, 172], [116, 168], [138, 174], [140, 190], [120, 198], [100, 204], [86, 222], [66, 232], [46, 222], [40, 200], [46, 184]], TRACK_W = 6;
 // The creek: starts in the mountains, drops over a waterfall, and runs to the sea.
 // Each point is [x, z, how high the water is, how wide the creek is]
 export const CREEK = [
@@ -185,6 +195,45 @@ function recipe(x, z) {
   return h;
 }
 
+// ---------- The ground for the mini games ----------
+// A smooth loop through the points in TRACK, chopped into little steps: { x, z, dx, dz: which way it goes, s: how far along, y }
+const LOOP = []; export let TRACK_LONG = 0;
+function makeLoop() {
+  const n = TRACK.length, P = []; for (let i = 0; i < n; i++) for (let j = 0; j < 24; j++) {
+    const t = j / 24, a = TRACK[(i + n - 1) % n], b = TRACK[i], c = TRACK[(i + 1) % n], d = TRACK[(i + 2) % n];
+    P.push([0, 1].map((k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t)));
+  }
+  let s = 0; P.forEach((p, i) => { const q = P[(i + 1) % P.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; LOOP.push({ x: p[0], z: p[1], dx: (q[0] - p[0]) / l, dz: (q[1] - p[1]) / l, s, l, y: 0 }); s += l; }); TRACK_LONG = s;
+  const h = LOOP.map((q) => heightAt(q.x, q.z)), N = LOOP.length; LOOP.forEach((q, i) => { let t = 0; for (let k = -14; k <= 14; k++) t += h[(i + k + N) % N]; q.y = t / 29; });      // soften the bumps
+}
+// Where are you after going s meters around the loop, u meters to the right of the middle?
+export function onTrack(s, u = 0, o = {}) {
+  s = ((s % TRACK_LONG) + TRACK_LONG) % TRACK_LONG; let a = 0, b = LOOP.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (LOOP[m].s <= s) a = m; else b = m - 1; }
+  const p = LOOP[a], q = LOOP[(a + 1) % LOOP.length], t = clamp((s - p.s) / p.l), dx = lerp(p.dx, q.dx, t), dz = lerp(p.dz, q.dz, t), l = Math.hypot(dx, dz) || 1; o.dx = dx / l; o.dz = dz / l; o.x = p.x + p.dx * (s - p.s) - o.dz * u; o.z = p.z + p.dz * (s - p.s) + o.dx * u; return o;
+}
+// The nearest spot on the track: { s: how far along it is, d: how far away }
+export function trackAt(x, z) { let d = 1e9, s = 0; for (const q of LOOP) { const e = Math.hypot(q.x - x, q.z - z); if (e < d) { d = e; s = q.s; } } return { s, d }; }
+// How far is (x, z) from the middle of the track, and how high is the track there?
+function nearTrack(x, z) { let d = 1e9, y = 0; for (const q of LOOP) { const e = Math.hypot(q.x - x, q.z - z); if (e < d) { d = e; y = q.y; } } return { d, y }; }
+// Is this spot inside a mini game's ground? (nothing grows there, and nobody can build there)
+const GX = [Math.min(...TRACK.map((p) => p[0])) - 40, Math.max(...TRACK.map((p) => p[0])) + 40, Math.min(...TRACK.map((p) => p[1])) - 40, Math.max(...TRACK.map((p) => p[1])) + 40], byTrack = (x, z) => x > GX[0] && x < GX[1] && z > GX[2] && z < GX[3];
+export function gameLand(x, z, pad = 0) {
+  for (const k in GAME_SPOTS) { const s = GAME_SPOTS[k]; if (Math.hypot(x - s.x, z - s.z) < s.r + pad) return true; } return byTrack(x, z) && nearTrack(x, z).d < TRACK_W + pad;
+}
+/* The mini games came later than the trees. To keep every tree and rock where it always was, the forest is
+   planted on the OLD ground, and then we flatten the ground for the games. before(true) = use the old ground. */
+let H = null, MK = null; const heights0 = new Float32Array(401 * 401), mask0 = new Uint8Array(401 * 401 * 4);
+export function before(on) { H = on ? heights0 : heights; MK = on ? mask0 : mask; }
+function flattenForGames() {
+  heights0.set(heights); mask0.set(mask); makeLoop(); const S = Object.values(GAME_SPOTS); for (const s of S) s.y = heightAt(s.x, s.z); const R = seeded(9);
+  for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) {
+    const x = -HALF + i * STEP, z = -HALF + j * STEP, k = j * GRID + i; let h = heights[k], dirt = 0; const t = byTrack(x, z) ? nearTrack(x, z) : null, n = R(-0.6, 0.6), dry = h > SEA + 0.5;
+    for (const s of S) { const d = Math.hypot(x - s.x, z - s.z); if (d < s.r + 16 && waterAt(x, z) < h) { h = lerp(s.y, h, smooth(s.r, s.r + 16, d)); dirt = Math.max(dirt, 0.55 * smooth(s.r * 0.9, s.r * 0.4, d + n * 2)); } }
+    if (t && t.d < TRACK_W + 14) { h = lerp(t.y, h, smooth(TRACK_W + 1, TRACK_W + 14, t.d)); dirt = Math.max(dirt, smooth(TRACK_W + 0.8, TRACK_W - 1, t.d + n)); } if (!dry && h < heights[k]) h = heights[k];
+    heights[k] = h; if (dirt > 0) { mask[k * 4] = Math.max(mask[k * 4], dirt * 235); mask[k * 4 + 3] = Math.min(mask[k * 4 + 3], (1 - dirt) * 255); }
+  }
+}
+
 // ---------- Measure the whole land once, and remember it ----------
 export const GRID = 401, STEP = SIZE / (GRID - 1);
 export const heights = new Float32Array(GRID * GRID);
@@ -202,6 +251,7 @@ export function forestAt(x, z) {
   return f;
 }
 export function buildLand() {
+  before(false);
   for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) heights[j * GRID + i] = recipe(-HALF + i * STEP, -HALF + j * STEP);
   for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) {
     const x = -HALF + i * STEP, z = -HALF + j * STEP, k = j * GRID + i, h = heights[k];
@@ -226,13 +276,14 @@ export function buildLand() {
     for (const q of Object.values(POOLS)) if (poolK(q, x, z) < 1.03) grass = 0;
     mask[k * 4] = clamp(dirt) * 255; mask[k * 4 + 1] = clamp(sand) * 255; mask[k * 4 + 2] = clamp(wood) * 255; mask[k * 4 + 3] = clamp(grass) * 255;
   }
+  flattenForGames();
 }
 // How high is the ground right here? (blends the four nearest measured spots)
 export function heightAt(x, z) {
   const fx = clamp((x + HALF) / STEP, 0, GRID - 1.001), fz = clamp((z + HALF) / STEP, 0, GRID - 1.001);
   const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, k = j * GRID + i;
   // the ground is made of triangles, so we blend the same way the triangles do
-  const a = heights[k], b = heights[k + 1], c = heights[k + GRID], d = heights[k + GRID + 1];
+  const a = H[k], b = H[k + 1], c = H[k + GRID], d = H[k + GRID + 1];
   return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
 }
 export function normalAt(x, z, out = new THREE.Vector3()) {
@@ -241,7 +292,7 @@ export function normalAt(x, z, out = new THREE.Vector3()) {
 }
 export function maskAt(x, z, ch) {
   const i = Math.round(clamp((x + HALF) / STEP, 0, GRID - 1)), j = Math.round(clamp((z + HALF) / STEP, 0, GRID - 1));
-  return mask[(j * GRID + i) * 4 + ch] / 255;
+  return MK[(j * GRID + i) * 4 + ch] / 255;
 }
 // How high is the water here? (-99 means there's no water)
 export function waterAt(x, z) {

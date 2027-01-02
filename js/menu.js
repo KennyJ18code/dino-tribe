@@ -11,6 +11,7 @@
 import { carveTablets } from "./tablet.js";
 import { openJournal } from "./story.js";
 import { openMaker } from "./hud.js";
+import { openGames } from "./gamespage.js";
 import { reading, setReading, say } from "./say.js";
 import { me, pad3, setPad } from "./player.js";
 import { troubles } from "./taps.js";
@@ -24,6 +25,7 @@ const PAGES = [
   ["🗺️", "Map", () => openMap(), "map", () => $("farmBtn").classList.contains("has-eggs")],
   ["🖐️", "Cave Art", () => openBook(), "book", () => $("bookBtn").classList.contains("new")],
   ["🥚", "Trade", () => openMarket(), "market"],
+  ["🎲", "Games", () => openGames(), "games"],
   ["🐆", "Me", () => { hideSheet(); openMaker(false); }, null],
   ["⚙️", "Settings", () => openSettings(), "opts"],
 ];
@@ -43,7 +45,7 @@ window.showSheet = function (sheet) {
 };
 function dots() { let any = false; PAGES.forEach((p, i) => { const on = !!(p[4] && p[4]()); tabs[i].classList.toggle("dot", on); any = any || on; }); $("btnMenu").classList.toggle("dot", any); }
 
-export function openMenu() { if (openSheet) { hideSheet(); return; } Sound.unlock(); PAGES[last === 6 ? 0 : last][2](); }
+export function openMenu() { if (openSheet) { hideSheet(); return; } Sound.unlock(); PAGES[PAGES[last][3] ? last : 0][2](); }
 
 // ---------- Settings ----------
 function openSettings() {

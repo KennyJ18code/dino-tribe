@@ -118,6 +118,7 @@ function wish() {        // which way do you want to go? (x = sideways, y = forw
 // ================================================================
 const tmp = V3(), tmp2 = V3(), P2 = { x: 0, z: 0 };
 export function jump() {
+  if (me.rail || me.stage) { if (me.railJump) me.railJump(); return; }      // (a mini game decides what jumping does)
   me.goal = null; me.sit = 0;
   if (me.mode === "bird") { if (me.ground || me.flaps > 0) { if (me.ground) me.flaps = 7; me.flaps--; me.vy = me.ground ? 3.3 : Math.max(me.vy, 2.7); me.ground = false; me.flapT = 0.45; Sound.flap ? Sound.flap() : Sound.tick(); } return; }
   if (me.ground) { me.vy = JUMP; me.ground = false; }
@@ -126,7 +127,7 @@ export function jump() {
 export function walkTo3(x, z, near = 0.4, then = null) { me.goal = { x, z, near, then, t: 0, best: 1e9 }; me.sit = 0; }
 
 export function updatePlayer(dt, cam) {
-  const bird = me.mode === "bird", ride = me.mode === "ride", body = bird ? 0.13 : ride ? 0.55 : 0.24, tall = bird ? 0.4 : ride ? 2 : 1.35; let [wx, wy, amt] = wish();
+  const bird = me.mode === "bird", ride = me.mode === "ride", body = bird ? 0.13 : ride ? 0.55 : 0.24, tall = bird ? 0.4 : ride ? 2 : 1.35; let [wx, wy, amt] = wish(); if (me.rail) { onRail(dt, cam, wx, wy); return; } if (me.stage) { onStage(dt, cam, wx, wy); return; }
   if (amt > 0.05) { me.goal = null; me.sit = 0; }
   const sneak = !bird && !ride && (me.sneak || keys.shift) ? 1 : 0; if (amt < 0.1 || wy < 0.2 || sneak) me.sprint = false; me.duck = damp(me.duck || 0, sneak, 14, dt); if (stick.jump && me.ground && !bird && me.air < 0.25) jump();
   let dirX = 0, dirZ = 0; const s = Math.sin(me.yaw), c = Math.cos(me.yaw);
@@ -158,12 +159,29 @@ export function updatePlayer(dt, cam) {
   aim(cam, dt, bird, ride);
 }
 
+// ---------- When a mini game is in charge ----------
+// me.rail(dt, sideways): a race moves you along its track. me.hop is how high you are above the ground.
+function onRail(dt, cam, wx, wy) {
+  const ox = me.x, oz = me.z; me.goal = null; me.sit = 0; me.rail(dt, wx, wy); me.y = heightAt(me.x, me.z) + (me.hop || 0); me.ground = !(me.hop > 0); me.vy = 0; me.deep = 0;
+  me.real = damp(me.real || 0, Math.hypot(me.x - ox, me.z - oz) / Math.max(dt, 1e-4), 12, dt); me.speed = me.real; me.air = damp(me.air, 0, 12, dt); drawMe(dt, me.real, me.mode === "ride"); aim(cam, dt, false, me.mode === "ride");
+}
+// me.stage: you stay put and the camera watches. { cam: [x, y, z], look: [x, y, z], wide, tall: how many meters must fit in the picture,
+//   pose: how you stand, hide: true if you're not in the picture, move(dt, sideways) }
+const look3 = V3(), cam3 = V3();
+function onStage(dt, cam, wx, wy) {
+  const s = me.stage, p = me.person, ox = me.x, oz = me.z; me.goal = null; if (s.move) s.move(dt, wx, wy); const real = Math.hypot(me.x - ox, me.z - oz) / Math.max(dt, 1e-4); me.real = damp(me.real || 0, real, 12, dt); me.speed = 0; me.air = 0; me.ground = true;
+  if (p) { p.group.visible = !s.hide; p.J.head.visible = p.J.neck.visible = true; p.group.position.set(me.x, me.y, me.z); p.group.rotation.set(0, me.face, 0); posePerson(p, { speed: me.real, look: 0, ...(s.pose || {}) }, dt); }
+  const k = s.in === undefined ? 1 : Math.min(1, dt * (s.slow || 3.2)); if (s.in === undefined) { cam3.set(...s.cam); look3.set(...s.look); s.in = 1; } else { cam3.lerp(tmp.set(...s.cam), k); look3.lerp(tmp.set(...s.look), k); }
+  cam.position.copy(cam3); cam.lookAt(look3); const d = cam3.distanceTo(look3), fov = clamp((Math.atan(Math.max(s.tall / 2, s.wide / 2 / cam.aspect) / d) * 360) / Math.PI, 20, 100); if (Math.abs(cam.fov - fov) > 0.05) { cam.fov = damp(cam.fov, fov, 8, dt); cam.updateProjectionMatrix(); }
+  me.yaw = Math.atan2(cam3.x - look3.x, cam3.z - look3.z); me.pitch = -0.1; me.camD = 3; me.eyeY = me.y; cut3.uCut.value.set(0, 0);
+}
+
 function drawMe(dt, real, ride) {
   const p = me.person; if (!p) return; const first = !me.third && !ride;
-  p.group.position.set(me.x, me.y + (ride ? me.saddle + (me.saddleBob || 0) : me.sit ? -0.22 * p.k : 0), me.z); p.group.rotation.set(0, me.face, 0); if (ride) { p.group.position.x += Math.sin(me.face) * (me.seatZ || 0); p.group.position.z += Math.cos(me.face) * (me.seatZ || 0); } if (me.swing && me.sit) { const a = Math.sin(me.swing.t * 2.4) * clamp(me.swing.t / 3) * 0.55; p.group.position.x += Math.sin(me.face) * Math.sin(a) * 1.8; p.group.position.z += Math.cos(me.face) * Math.sin(a) * 1.8; p.group.position.y += (1 - Math.cos(a)) * 1.8; p.group.rotateX(-a * 0.8); } p.J.head.visible = !first; p.J.neck.visible = !first; p.group.visible = me.mode !== "bird";
+  p.group.position.set(me.x, me.y + (ride ? me.saddle + (me.saddleBob || 0) : me.sit ? -0.22 * p.k : 0), me.z); p.group.rotation.set(0, me.face, 0); if (ride) { p.group.position.x += Math.sin(me.face) * (me.seatZ || 0); p.group.position.z += Math.cos(me.face) * (me.seatZ || 0); } if (me.swing && me.sit) { const a = Math.sin(me.swing.t * 2.4) * clamp(me.swing.t / 3) * 0.55; p.group.position.x += Math.sin(me.face) * Math.sin(a) * 1.8; p.group.position.z += Math.cos(me.face) * Math.sin(a) * 1.8; p.group.position.y += (1 - Math.cos(a)) * 1.8; p.group.rotateX(-a * 0.8); } p.J.head.visible = !first; p.J.neck.visible = !first; p.J.head.scale.setScalar(first ? 0.01 : 1); p.group.visible = me.mode !== "bird";
   if (first) { p.group.position.x -= Math.sin(me.face) * 0.1; p.group.position.z -= Math.cos(me.face) * 0.1; }
   const rel = Math.atan2(Math.sin(me.yaw + Math.PI - me.face), Math.cos(me.yaw + Math.PI - me.face));
-  me.reach = Math.max(0, me.reach - dt); posePerson(p, { speed: ride ? 0 : real, hold: me.held ? 1 : 0, look: first ? 0 : -me.pitch * 0.7 + (me.held ? 0.35 : 0), turn: me.third && Math.abs(rel) < 1.1 ? rel * 0.6 : 0, sit: me.sit, wave: me.wave || 0, reach: me.reach > 0 ? 1 : 0, air: me.air, ride, sneak: me.duck || 0 }, dt);
+  me.reach = Math.max(0, me.reach - dt); posePerson(p, { speed: ride ? 0 : real, hold: me.held ? 1 : 0, look: first ? 0 : -me.pitch * 0.7 + (me.held ? 0.35 : 0), turn: me.third && Math.abs(rel) < 1.1 ? rel * 0.6 : 0, sit: me.sit, wave: me.wave || 0, reach: me.reach > 0 ? 1 : 0, air: me.air, ride: ride || (me.sit && me.astride), sneak: me.duck || 0 }, dt);
 }
 
 // ---------- The camera ----------

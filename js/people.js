@@ -26,7 +26,7 @@ export const CHOICES = {
   bottom: ["#5a3a22", "#d8c8a8", "#3a2e28", "#a8703c", "#8a8478", "#8f3f26"],
   boots: ["bare", "fur", "wraps"],
   neck: ["none", "tooth", "shells", "stones"],
-  hat: ["none", "bone", "dino", "horns", "leaves", "feathers"],
+  hat: ["none", "bone", "dino", "horns", "leaves", "feathers", "crown", "mushroom", "eggshell", "frill"],
   glasses: ["none", "stripes", "dots", "sun"],
   beard: ["none", "short", "long"],
   height: [0.86, 0.94, 1, 1.08, 1.18],
@@ -36,7 +36,8 @@ export const pickOf = (L, k) => { const list = CHOICES[k], i = L && Number.isInt
 // What a boy or a girl starts out with. You can still change every bit of it afterward!
 const anyOf = (k, names) => CHOICES[k].indexOf(names[Math.floor(Math.random() * names.length)]);
 export const startAs = (kid) => (CHOICES.kid[kid] === "girl" ? { kid, hair: anyOf("hair", ["pigtails", "long", "puffs"]), outfit: anyOf("outfit", ["tunic", "skirt"]), hat: anyOf("hat", ["leaves", "bone", "none"]), neck: anyOf("neck", ["shells", "stones"]), beard: 0 } : { kid, hair: anyOf("hair", ["short", "spiky", "wild"]), outfit: anyOf("outfit", ["tunic", "shorts"]), hat: anyOf("hat", ["bone", "none", "horns"]), neck: anyOf("neck", ["tooth", "none"]), beard: 0 });
-export function randomLook(kid = Math.floor(Math.random() * 2)) { const L = {}; for (const k in CHOICES) L[k] = Math.floor(Math.random() * CHOICES[k].length); Object.assign(L, startAs(kid)); if (Math.random() < 0.5) L.glasses = 0; L.beard = 0; if (L.hairColor > 7) L.hairColor = 1; L.height = Math.floor(Math.random() * 3); return L; }
+export const PRIZE_HATS = 6;      // hats from this number on are prizes from the mini games
+export function randomLook(kid = Math.floor(Math.random() * 2)) { const L = {}; for (const k in CHOICES) L[k] = Math.floor(Math.random() * CHOICES[k].length); L.hat %= 6; Object.assign(L, startAs(kid)); if (Math.random() < 0.5) L.glasses = 0; L.beard = 0; if (L.hairColor > 7) L.hairColor = 1; L.height = Math.floor(Math.random() * 3); return L; }
 
 // ---------- Fur! Thousands of little hairs, with spots or stripes ----------
 function furMap(color, pattern) {
@@ -224,6 +225,11 @@ export function buildPerson(L) {
         const sp = mat({ color: "#e0a03a", roughness: 0.7 }); for (let i = 0; i < 6; i++) { const a = 0.15 + i * 0.36; put(hg, new THREE.ConeGeometry(0.02 - i * 0.001, 0.045, 4).scale(0.45, 1, 1).translate(0, 0.14, 0).rotateX(-a).translate(0, -0.035, 0), sp); } }
       else for (const g of [-1, 1]) put(hg, limb2([[g * 0.1, 0.02, 0], [g * 0.155, 0.045, 0.004], [g * 0.172, 0.11, 0.02], [g * 0.15, 0.15, 0.035]], [0.024, 0.02, 0.012, 0.001], 11), bone);
     }
+    // Prizes from the mini games
+    if (hat === "crown") { put(hg, new THREE.TorusGeometry(0.114, 0.0125, 8, 34).rotateX(Math.PI / 2).translate(0, -0.004, 0), bone); for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU, big = i % 3 === 0; put(hg, new THREE.ConeGeometry(0.0155, big ? 0.082 : 0.056, 8).translate(0, big ? 0.045 : 0.032, 0).rotateX(0.16).translate(0, 0, 0.115).rotateY(a), bone); if (big) put(hg, ball(0.0125, Math.sin(a) * 0.128, 0.002, Math.cos(a) * 0.128, 1, 1, 1, 10, 8), mat({ color: ["#d8402c", "#3aa0c0", "#e8b83a"][i / 3], roughness: 0.3 })); } }
+    if (hat === "mushroom") { const cap = new THREE.LatheGeometry([[0, 0.125], [0.05, 0.118], [0.11, 0.085], [0.155, 0.03], [0.166, -0.012], [0.155, -0.022], [0.1, -0.008]].map((p) => new THREE.Vector2(p[0], p[1])), 36); put(hg, cap, mat({ color: "#cf3a2c", roughness: 0.5, side: THREE.DoubleSide })); const dot = mat({ color: "#fbf4e2", roughness: 0.8 }); for (const [a, r, y, s] of [[0.1, 0.1, 0.09, 0.021], [1.5, 0.12, 0.072, 0.018], [2.7, 0.085, 0.1, 0.02], [3.9, 0.125, 0.066, 0.021], [5.1, 0.1, 0.09, 0.018], [0.75, 0.146, 0.035, 0.016], [5.6, 0.148, 0.03, 0.017], [0, 0.015, 0.123, 0.021]]) put(hg, ball(s, Math.sin(a) * r, y, Math.cos(a) * r, 1, 0.55, 1, 12, 8), dot); }
+    if (hat === "eggshell") { const g = new THREE.SphereGeometry(0.13, 36, 18, 0, TAU, 0, 1.72), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y < 0.012) { const a = Math.atan2(p.getX(i), p.getZ(i)); p.setY(i, y + (Math.round((a / TAU) * 36) % 2 ? 0.026 : -0.006)); } } g.scale(1, 1.12, 1).translate(0, -0.014, 0); g.computeVertexNormals(); put(hg, g, mat({ color: "#f4ecd8", roughness: 0.55, side: THREE.DoubleSide })); const sp = mat({ color: "#6aa85a", roughness: 0.7 }); for (const [a, q, s] of [[0.5, 0.75, 0.02], [1.9, 0.5, 0.017], [-0.7, 0.95, 0.018], [3.2, 0.85, 0.021], [4.4, 0.6, 0.018], [0, 0.25, 0.015]]) put(hg, ball(s, Math.sin(a) * Math.sin(q) * 0.126, Math.cos(q) * 0.141 - 0.014, Math.cos(a) * Math.sin(q) * 0.126, 1, 1, 1, 10, 8), sp); }
+    if (hat === "frill") { const hm = mat({ color: "#d0803a", roughness: 0.75, side: THREE.DoubleSide }), fr = new THREE.CircleGeometry(0.2, 34, -0.35, Math.PI + 0.7), p = fr.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), r = Math.hypot(x, y); p.setZ(i, -0.05 - r * 0.28 + (r > 0.19 && i % 2 ? 0.01 : 0)); } fr.computeVertexNormals(); put(hg, fr, hm); for (let i = 0; i < 9; i++) { const a = -0.25 + (i / 8) * (Math.PI + 0.5); put(hg, new THREE.ConeGeometry(0.014, 0.034, 7).rotateZ(a - Math.PI / 2).translate(Math.cos(a) * 0.207, Math.sin(a) * 0.207, -0.106), bone); } const dome = new THREE.SphereGeometry(0.123, 30, 14, 0, TAU, 0, 1.5).scale(1, 0.82, 1.04).translate(0, -0.03, 0); put(hg, dome, hm); for (const g of [-1, 1]) put(hg, limb2([[g * 0.045, 0.05, 0.085], [g * 0.055, 0.085, 0.13], [g * 0.056, 0.14, 0.155]], [0.018, 0.012, 0.001], 10), bone); put(hg, new THREE.ConeGeometry(0.013, 0.04, 9).rotateX(0.9).translate(0, 0.014, 0.132), bone); }
   }
   const k = pickOf(L, "height") * 0.985; group.scale.setScalar(k);
   if (!B) { head.scale.setScalar(1.12); hips.scale.set(1.06, 1, 1.06); }

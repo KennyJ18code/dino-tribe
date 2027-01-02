@@ -89,6 +89,10 @@ export const ready3 = (c) => { const K = KINDS3[c.kind]; return K.gives && !isLi
 export const beasts = new Map();      // id -> what each one is doing right now
 let root = null; const nrm = V3();
 export function startHerd(scene) { root = scene; }
+// Animals that are only here for a mini game. They aren't yours, and they're never saved
+export const lent = [];
+export function lend(kind, look, x, z) { const c = { id: "lent" + Math.random().toString(36).slice(2, 8), kind, love: 1, given: 0, born: -99, seed: Math.random(), sex: "f", at: [x, z], ...look }; lent.push(c); return c; }
+export function bodyOf(c) { let b = beasts.get(c.id); if (!b) { b = spawn(c, herd().length + lent.indexOf(c)); b.little = isLittle(c); beasts.set(c.id, b); } return b; }
 const goodSpot = (x, z) => waterAt(x, z) < heightAt(x, z) + 0.05 && normalAt(x, z, nrm).y > 0.86 && !FARM_ORDER.some((f) => inFarm(f, x, z, -1)) && floorAt(x, z, heightAt(x, z) + 0.5, 0.3) < heightAt(x, z) + 0.3;
 function spotNear(h, far = 1) { for (let i = 0; i < 14; i++) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * h.r * far, x = h.px + Math.cos(a) * d, z = h.pz + Math.sin(a) * d; if (goodSpot(x, z)) return [x, z]; } return [h.px, h.pz]; }
 // Everybody has one home: the one they were given, or the first one with space
@@ -99,7 +103,7 @@ function spawn(c, i, g = grown(c)) {
   return { c, A, x, z, y: heightAt(x, z), yaw: Math.random() * TAU, state: "graze", t: Math.random() * 6, goal: null, speed: 0, joy: 0, look: 0, g, baby, little: isLittle(c), h };
 }
 export function updateHerd(dt, cam, night) {
-  const list = herd(); for (const [id, b] of beasts) if (!list.includes(b.c)) { root.remove(b.A.group); b.A.dispose(); beasts.delete(id); }
+  const list = lent.length ? [...herd(), ...lent] : herd(); for (const [id, b] of beasts) if (!list.includes(b.c)) { root.remove(b.A.group); b.A.dispose(); beasts.delete(id); }
   list.forEach((c, i) => {
     let b = beasts.get(c.id); if (!b) { b = spawn(c, i); beasts.set(c.id, b); } b.h = homeOf(c) || b.h;
     // Growing! It gets bigger bit by bit, so you can watch it happen
@@ -109,13 +113,13 @@ export function updateHerd(dt, cam, night) {
       if (b.little && b.g > 0.995) { b.little = false; b.joy = 4; hearts(b, 12); voice(c, 1); if (Math.hypot(b.x - me.x, b.z - me.z) < 40) { Sound.fanfare(); toast(`🌟 ${c.name} is a GIANT ${KINDS3[c.kind].name}! Climb on!`, 4200); } save(); }
     }
     // No giants inside huts, please! (when you are riding, you move and it follows, so slide you)
-    if (b.A.top > 2.2 && b.state !== "sleep") roofPush(b.state === "ride" ? me : b, b.A.height * 0.5, dt * 10);
-    if (c.hat || b.A.rig.hat) setHat(b.A.rig, c.hat); if (b.state !== "ride") think(b, dt, night, list);
+    if (b.A.top > 2.2 && b.state !== "sleep") roofPush(b === me.horse ? me : b, b.A.height * 0.5, dt * 10);
+    if (c.hat || b.A.rig.hat) setHat(b.A.rig, c.hat); if (b.state !== "ride" && b.state !== "race") think(b, dt, night, list);
     const far = Math.hypot(b.x - cam.position.x, b.z - cam.position.z); b.A.group.visible = far < 190; if (!b.A.group.visible) return; b.skip = (b.skip || 0) + dt; if (far > 60 && b.skip < 0.07) return; move(b, b.skip); b.skip = 0;
   });
   // Personal space: nobody stands inside anybody else, and big animals gently nudge you aside
   const all = [...beasts.values()].filter((b) => b.A.group.visible && b.state !== "sleep"), R = (b) => b.A.height * 0.6;
-  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const a = all[i], b = all[j], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 0.01, gap = R(a) + R(b) - d; if (gap <= 0) continue; const k = Math.min(gap, dt * 0.9) / d; if (a.state !== "ride") { a.x -= dx * k * 0.5; a.z -= dz * k * 0.5; } if (b.state !== "ride") { b.x += dx * k * 0.5; b.z += dz * k * 0.5; } }
+  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const a = all[i], b = all[j], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 0.01, gap = R(a) + R(b) - d; if (gap <= 0) continue; const k = Math.min(gap, dt * 0.9) / d; if (a.state === "race" || b.state === "race") continue; if (a.state !== "ride") { a.x -= dx * k * 0.5; a.z -= dz * k * 0.5; } if (b.state !== "ride") { b.x += dx * k * 0.5; b.z += dz * k * 0.5; } }
   if (me.mode === "walk") for (const b of all) { const dx = me.x - b.x, dz = me.z - b.z, d = Math.hypot(dx, dz) || 0.01, r = 0.25 + b.A.wide * 1.15; if (d < r && Math.abs(me.y - b.y) < b.A.height) { me.x += (dx / d) * (r - d); me.z += (dz / d) * (r - d); } }
 }
 function think(b, dt, night, list) {
@@ -138,11 +142,12 @@ function campSpot(b) { if (Math.hypot(b.x - b.h.px, b.z - b.h.pz) > b.h.r + 30) 
 const P2 = { x: 0, z: 0 };
 const c3 = (b) => b.c.raised;
 function move(b, dt) {
-  const ride = b.state === "ride"; let want = 0; if (b.goal && !ride) { const dx = b.goal[0] - b.x, dz = b.goal[1] - b.z, d = Math.hypot(dx, dz); if (d < 0.5) { b.goal = null; if (b.state === "walk") { b.state = "graze"; b.t = 5 + Math.random() * 10; } } else { want = b.goal[2]; const y = Math.atan2(dx, dz); b.yaw += Math.atan2(Math.sin(y - b.yaw), Math.cos(y - b.yaw)) * Math.min(1, dt * 2.6); if (Math.abs(Math.atan2(Math.sin(y - b.yaw), Math.cos(y - b.yaw))) > 1) want *= 0.35; } }
+  const ride = b.state === "ride" || b.state === "race"; let want = 0;      // (in a race, the game moves it)
+  if (b.goal && !ride) { const dx = b.goal[0] - b.x, dz = b.goal[1] - b.z, d = Math.hypot(dx, dz); if (d < 0.5) { b.goal = null; if (b.state === "walk") { b.state = "graze"; b.t = 5 + Math.random() * 10; } } else { want = b.goal[2]; const y = Math.atan2(dx, dz); b.yaw += Math.atan2(Math.sin(y - b.yaw), Math.cos(y - b.yaw)) * Math.min(1, dt * 2.6); if (Math.abs(Math.atan2(Math.sin(y - b.yaw), Math.cos(y - b.yaw))) > 1) want *= 0.35; } }
   if (!ride) { b.speed = damp(b.speed, want, 3, dt); if (b.speed > 0.02) { const ox = b.x, oz = b.z; P2.x = b.x + Math.sin(b.yaw) * b.speed * dt; P2.z = b.z + Math.cos(b.yaw) * b.speed * dt; b.ghost = Math.max(0, (b.ghost || 0) - dt); if (c3(b) && !b.ghost && FARM_ORDER.some((f) => inFarm(f, b.x, b.z, -2))) b.ghost = 0.5;      // (it steps right over the fence)
      if (!b.ghost) bump(P2, 0.38 * b.A.height, b.y, 1.2); if (waterAt(P2.x, P2.z) > heightAt(P2.x, P2.z) + 0.25 + Math.min(0.9, b.A.height * 0.18)) { b.goal = null; b.t = 0; } else { b.x = P2.x; b.z = P2.z; } if (Math.hypot(b.x - ox, b.z - oz) < b.speed * dt * 0.25) { b.stuck = (b.stuck || 0) + dt; if (b.stuck > 1.5) { b.stuck = 0; b.goal = null; b.t = 0; b.ghost = 1.2; } } else b.stuck = 0; } b.y = damp(b.y, floorAt(b.x, b.z, b.y + 0.4, 0.4), 12, dt); }
   const near = Math.hypot(me.x - b.x, me.z - b.z) < 4 && !ride; let look = 0; if (near && b.state !== "graze") { const a = Math.atan2(me.x - b.x, me.z - b.z) - b.yaw; look = clamp(Math.atan2(Math.sin(a), Math.cos(a)), -0.9, 0.9); }
-  const G = b.A.group; G.position.set(b.x, b.y, b.z); const n = normalAt(b.x, b.z, nrm), fx = Math.sin(b.yaw), fz = Math.cos(b.yaw), tip = -Math.atan2(-(n.x * fx + n.z * fz), n.y) * 0.8; G.rotation.set(0, b.yaw, 0); G.rotateX(b.y > heightAt(b.x, b.z) + 0.06 ? 0 : tip);
+  const G = b.A.group; G.position.set(b.x, b.y, b.z); const n = normalAt(b.x, b.z, nrm), fx = Math.sin(b.yaw), fz = Math.cos(b.yaw), tip = -Math.atan2(-(n.x * fx + n.z * fz), n.y) * 0.8; G.rotation.set(0, b.yaw, 0); G.rotateX(b.lean ? -b.lean : b.y > heightAt(b.x, b.z) + 0.06 ? 0 : tip);
   const sp = ride ? b.speed : b.speed; poseAnimal(b.A, { speed: sp, graze: b.state === "graze" && b.t > 0.6 ? 1 : 0, lie: b.state === "rest" || b.state === "sleep" ? 1 : 0, sleep: b.state === "sleep", look: ride ? b.steer || 0 : look, up: b.joy > 0 || ride ? 0.4 : 0, wag: b.joy > 0 ? 0.7 : 0, call: (b.roar = Math.max(0, (b.roar || 0) - dt)) > 0, tilt: b.joy > 0 ? 0.5 : 0 }, dt);
 }
 // ---------- What you can do together ----------

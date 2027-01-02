@@ -34,6 +34,14 @@ import { startBuild, updateBuild, rebuildHome, paintNow, mode as building, build
 import { startRanch, updateRanch } from "./ranch.js";
 import { X } from "./bag.js";
 import "./counts.js";
+import { startGames, playing, G as games3 } from "./games.js";
+import "./sounds.js";
+import { startHints } from "./hints.js";
+import { say as sayIt } from "./say.js";
+import "./g-race.js";
+import "./g-drums.js";
+import "./g-hide.js";
+import "./g-dig.js";
 import { makeThunder } from "./storm.js";
 import { startToys } from "./toys.js";
 import { startGuests } from "./guests.js";
@@ -118,7 +126,7 @@ G3.goTo = (to) => { if (to === "coop") { const B = world.houses[game.farm], p = 
 const list = []; let nearThing = null; export const addThings = (fn) => world.things.push(fn);
 function gather() {
   list.length = 0; const id = game.farm, B = world.houses[id], add = (x, y, z, r, label, act, near = 1.7, o = {}) => list.push({ x, y, z, r, label, act, near, ...o });
-  if (G3.visit) { for (const fn of world.things) fn(add, id); return; }      // at a friend's farm you can't take things
+  if (playing()) { if (playing().uses) playing().uses(add); return; } if (G3.visit) { for (const fn of world.things) fn(add, id); return; }      // at a friend's farm you can't take things
   for (const [e, o] of things3.eggs) if (o.id === id) add(o.m.position.x, o.m.position.y, o.m.position.z, 0.16, e.golden ? "✨ Golden egg!" : "🥚 Collect", () => { if (o.yard) collectYardEgg(e); else collectNestEgg(e); me.reach = 0.35; }, 2, { first: 1, grab: true });
   const P = PLACES[id], up = (p, h) => { const x = toX(id, p.x), z = toZ(id, p.y); return [x, heightAt(x, z) + h, z]; };
   if (F.feeder < 0.96) add(...up(P.feeder, 0.5), 0.5, `🌽 Fill feeder (${Math.round(F.feeder * 100)}%)`, fillFeeder, 1.6); if (P.waterer && F.water < 0.96) add(...up(P.waterer, 0.4), 0.45, `💧 Fill water (${Math.round(F.water * 100)}%)`, fillWaterer, 1.6);
@@ -132,7 +140,7 @@ const dist3 = (o) => Math.hypot(o.x - me.x, o.z - me.z, (o.y - me.y - 0.8) * 0.5
 const birdAt = (r) => r.rig.group.position, birdTop = (r) => r.rig.kit.S.top * r.rig.group.scale.y;
 function pickBird(x, y, max = 26) { let best = null, bd = 1e9; for (const r of rigs.values()) { if (!r.rig.group.visible || r.c === me.held || r.c === me.bird || !F.birds.includes(r.c)) continue; const p = birdAt(r), h = birdTop(r), d = cam.position.distanceTo(p); if (d > max) continue; const s = onScreen(p.x, p.y + h * 0.5, p.z), rad = Math.max(26, (h * 0.75 * innerHeight) / (2 * Math.tan((cam.fov * Math.PI) / 360) * d)), m = Math.hypot(s.x - x, s.y - y); if (s.front && m < rad && d + (m / rad) * 2 < bd) { bd = d + (m / rad) * 2; best = r; } } return best; }
 function tap(x, y) {
-  if (maker.on || !started) return; if (me.mode === "bird") { const r = pickBird(x, y, 8); if (r) { Sound.call(r.c, 0); r.c.watch = 2; } else scratch(); return; }
+  if (maker.on || !started || playing()) return; if (me.mode === "bird") { const r = pickBird(x, y, 8); if (r) { Sound.call(r.c, 0); r.c.watch = 2; } else scratch(); return; }
   if (talking()) return; if (building.on) { buildTap(groundAt(x, y)); return; }
   for (const f of world.onTap) if (f(x, y)) return;
   const r = pickBird(x, y); let best = null, bd = 1e9; for (const o of list) { const s = onScreen(o.x, o.y, o.z); if (!s.front) continue; const d = cam.position.distanceTo(pv.set(o.x, o.y, o.z)); if (d > 45) continue; const rad = Math.max(30, (o.r * innerHeight) / (2 * Math.tan((cam.fov * Math.PI) / 360) * d)), m = Math.hypot(s.x - x, s.y - y); if (m < rad && d + (o.first ? -1 : 0) < bd) { bd = d + (o.first ? -1 : 0); best = o; } }
@@ -161,7 +169,7 @@ export function hud() {
   const bird = me.mode === "bird", ride = me.mode === "ride"; document.body.classList.toggle("as-bird", bird); document.body.classList.toggle("as-ride", ride); $("btnView").hidden = bird || ride; $("btnTreat").hidden = bird || ride; $("btnScratch").hidden = !bird; $("btnCall").hidden = !bird && !ride; $("btnCall").firstElementChild.textContent = ride ? "🦖" : "🗣️"; $("btnCall").lastElementChild.textContent = ride ? "ROAR!" : "Call"; $("btnCall").classList.toggle("roar", ride); $("btnMe").hidden = !bird && !ride; $("btnMe").lastElementChild.textContent = ride ? "Hop down" : "Be me"; $("btnBuild").hidden = bird || ride; $("btnJump").firstElementChild.textContent = bird ? "🪽" : "⬆️"; $("btnJump").lastElementChild.textContent = bird ? "Flap" : "Jump"; $("btnView").firstElementChild.textContent = me.third ? "👁️" : "🧍"; $("btnView").lastElementChild.textContent = me.third ? "My eyes" : "See me";
 }
 const click = (id, fn) => $(id).addEventListener("click", (e) => { e.currentTarget.blur(); fn(); });
-function flip() { if (me.mode !== "walk") return; me.third = !me.third; me.camD = 0.4; if (me.third) me.pitch = Math.min(me.pitch, -0.05); hud(); Sound.tick(); toast(me.third ? "Third person: you can see yourself" : "First person: looking through your own eyes", 1500); }
+function flip() { if (me.mode !== "walk" || playing()) return; me.third = !me.third; me.camD = 0.4; if (me.third) me.pitch = Math.min(me.pitch, -0.05); hud(); Sound.tick(); toast(me.third ? "Third person: you can see yourself" : "First person: looking through your own eyes", 1500); }
 function toss() {
   if (me.held) { putDown(); select(null); } const x = me.x - Math.sin(me.yaw) * 1.9, z = me.z - Math.cos(me.yaw) * 1.9; if (!inFarm(game.farm, x, z)) { toast("Throw snacks where your dinosaurs are", 2000); return; } if (darkness() > 0.5) { toast("It's late. The dinosaurs are sleepy!", 1600); return; }
   me.reach = 0.5; scatter({ x: toGX(game.farm, x), y: toGY(game.farm, z) });
@@ -172,12 +180,12 @@ let early = 0, touched = false; const canGrab = () => chosen && chosen.loc === "
 $("use").addEventListener("pointerdown", () => { touched = true; }); $("use").addEventListener("click", () => { if (touched) touched = false; else use(); });      // (a touch already counted when your finger went down)
 function use() { nearest(ready3); const t = nearThing; early = 0; if (t) { t.act(); gather(); nearest(ready3); } else { const b = canGrab(); if (b) b.click(); else if (ready3) early = 0.5; } }
 function holding(dt) { early = Math.max(0, early - dt); if (!stick.use && !early) return; gather(); nearest(ready3); if (nearThing && (early > 0 || nearThing.grab)) { early = 0; const t = nearThing; t.act(); gather(); nearest(ready3); } }
-listen(cv, { tap, jump, use, view: flip, rubStart: (x, y) => { if (me.mode !== "walk" || maker.on || !started) return null; const r = pickBird(x, y, 3.4); return r ? r.c : null; }, rub: (c, d) => { petBird(c, d); me.reach = 0.4; c.watch = 1; } });
+listen(cv, { tap, jump, use, view: flip, rubStart: (x, y) => { if (me.mode !== "walk" || maker.on || !started || playing()) return null; const r = pickBird(x, y, 3.4); return r ? r.c : null; }, rub: (c, d) => { petBird(c, d); me.reach = 0.4; c.watch = 1; } });
 click("btnFarmer", () => openMaker(false));
 
 // ---------- Helpful hints, one at a time ----------
 const HINTS = [["walk3", () => touch ? (pad3.kind === "dpad" ? "Walk with the arrows. Drag anywhere to look around. Tap forward twice to sprint!" : "Drag on the left side to walk. Drag on the right side to look around.") : "Use W A S D to walk, and drag to look around. Tap W twice to sprint, hold Shift to sneak.", () => me.walked > 6], ["tapBird3", () => "Tap one of your dinosaurs!", () => !!chosen], ["treat", () => "Press 🌾 to toss some treats and watch them come running", () => game.hints.treat], ["hold", () => "Pick up a dinosaur and give it a cuddle", () => game.hints.hold], ["view3", () => "Press 👁️ to see through your own eyes", () => !me.third], ["be3", () => "Tap a dinosaur, then press 🦖 to BE that dinosaur!", () => me.mode === "bird"]];
-window.pickCoach = function () { const el3 = $("hint"); if (!started || maker.on || close3.on || openSheet || talking() || building.on || nowStep().ch > 1) { el3.hidden = true; return; } for (const [k, text, done] of HINTS) { if (game.hints[k] && done !== true) { if (k === "treat" || k === "hold" || game.hints[k] === true) continue; } if (done()) { game.hints[k] = true; continue; } el3.hidden = false; { const q = $("quest"), r = q.hidden ? 0 : q.getBoundingClientRect().bottom; el3.style.top = r ? r + 8 + "px" : ""; } if (el3.textContent !== text()) el3.textContent = text(); return; } el3.hidden = true; };
+window.pickCoach = function () { const el3 = $("hint"); if (!started || maker.on || close3.on || openSheet || talking() || building.on || playing() || nowStep().ch > 1) { el3.hidden = true; return; } for (const [k, text, done] of HINTS) { if (game.hints[k] && done !== true) { if (k === "treat" || k === "hold" || game.hints[k] === true) continue; } if (done()) { game.hints[k] = true; continue; } el3.hidden = false; { const q = $("quest"), r = q.hidden ? 0 : q.getBoundingClientRect().bottom; el3.style.top = r ? r + 8 + "px" : ""; } if (el3.textContent !== text()) el3.textContent = text(); return; } el3.hidden = true; };
 window.positionCoach = function () {};
 
 // ================================================================
@@ -232,7 +240,7 @@ function step(dt) {
 const moonGlow = new THREE.Color("#8fa4dc"), warmFloor = new THREE.Color("#a8947a"), grassGlow = new THREE.Color("#6b6a45"), indoors = () => scene === "coop" || underRoof(cam.position.x, cam.position.y, cam.position.z);
 let ready3 = false, tipT = 0; const useEl = $("use"), useIcon = useEl.children[0], useWord = useEl.children[1];
 function nearest(on) {
-  ready3 = on && me.mode !== "bird" && !openSheet && !talking() && !building.on; nearThing = null; const riding = me.mode === "ride"; useEl.hidden = !ready3; if (!ready3) return;
+  ready3 = on && me.mode !== "bird" && !openSheet && !talking() && !building.on && (!playing() || !!playing().uses); nearThing = null; const riding = me.mode === "ride"; useEl.hidden = !ready3; if (!ready3) return;
   const ahead = clamp(me.speed * 0.25, 0, 1.5); let bd = 1e9;      // when you run, you can reach a bit farther, so you never have to slow down
   for (const o of list) {
     if (riding && !o.ride) continue;      // (on your ride you can still talk, build and pick things up)
@@ -250,7 +258,9 @@ let smokeT = 0; function smoke(dt) { smokeT -= dt; if (smokeT > 0) return; smoke
 Object.assign(world, { onScreen, select, hud, blink, rebuildHome, small, cam });
 // A picture of an animal for its card
 world.photo = (out, A) => { for (let i = 0; i < 3; i++) poseAnimal(A, { speed: 0, up: 0.2 }, 0.1); booth.add(A.group); A.group.position.set(0, 0, 0); A.group.rotation.set(0, 0, 0); A.group.updateMatrixWorld(true); box.setFromObject(A.group); box.getSize(bs); box.getCenter(bc); const asp = out.width / out.height, yaw = 0.95, wide = Math.sin(yaw) * bs.z + Math.cos(yaw) * bs.x, need = Math.max(bs.y * 1.12, (wide * 1.02) / asp), d = need / (2 * Math.tan((bcam.fov * Math.PI) / 360)) + bs.z * 0.3; bcam.aspect = asp; bcam.updateProjectionMatrix(); bcam.position.set(bc.x + Math.sin(yaw) * d, bc.y + d * 0.1, bc.z + Math.cos(yaw) * d); bcam.lookAt(bc); const pr = renderer.getPixelRatio(), W = Math.min(cv.width, out.width), H = Math.min(cv.height, out.height), sh = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.setViewport(0, 0, W / pr, H / pr); renderer.setScissor(0, 0, W / pr, H / pr); renderer.setScissorTest(true); renderer.clear(); renderer.render(booth, bcam); out.getContext("2d").drawImage(cv, 0, cv.height - H, W, H, 0, 0, out.width, out.height); renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight); renderer.shadowMap.autoUpdate = sh; booth.remove(A.group); };
-Object.assign(world, { groundAt, eggFor: (e) => makeEgg(e.breed, e.egg, e.golden) }); world.burp3 = puffVolcanoes.burp; startMenu(); startFriends(world); startCloseup(world); startHerd(scene3); startRanch(world); startBuild(world); startExplore(world); startToys(world); startGuests(world); startStory(world);
+Object.assign(world, { groundAt, eggFor: (e) => makeEgg(e.breed, e.egg, e.golden) }); world.burp3 = puffVolcanoes.burp; startMenu(); startFriends(world); startCloseup(world); startHerd(scene3); startRanch(world); startBuild(world); startExplore(world); startToys(world); startGuests(world); startStory(world); startGames(world); startHints(world); games3.say = sayIt;
+// Right to the person who runs a mini game
+G3.goGame = (g) => { if (me.mode === "bird") stopBeingBird(); if (me.held) putDown(); Sound.whoosh(); blink(() => { const [x, z, yaw] = world.goGame(g); putMe(x, z, yaw); }); };
 // The farm's chores count for the story too. (Hatched birds remember which year they're from.)
 const chore2 = window.choreTick; window.choreTick = function (id, n = 1) { chore2(id, n); if (id === "hatch") for (const f of FARM_ORDER) for (const c of farms[f].birds) if (c.growth < 0.3) { trustOf(c); if (!c.x3.year3) c.x3.year3 = story3().year; } if (id !== "fair") did(id, n); };
 const ribbon2 = window.awardRibbon; window.awardRibbon = function () { const n = (game.ribbons || []).length; ribbon2(); if ((game.ribbons || []).length > n) did("ribbon"); };
@@ -258,5 +268,5 @@ const ribbon2 = window.awardRibbon; window.awardRibbon = function () { const n =
 // ---------- Ready! ----------
 await say("Almost there…", 90); step(0.02); ctx3.loading = false; renderer.compile(scene3, cam); window.world3Ready = true; await say("Ready!", 100); hud(); titleScreen(world, () => { begin(); hud(); });
 document.body.classList.add("ready"); setTimeout(() => { $("loading").hidden = true; world.booted = true; }, 700); last = performance.now(); renderer.setAnimationLoop(frame); watchPicture(cv, () => { save(); G3.keep(); });
-Object.assign(window, { world3: world, me3: me, step3: step, story3, close3, openMail3: openMail, askEgg3: askEgg, did3: did, hush3: hush, near3: () => nearThing, list3: list, X3: X, THREE, putMe3: putMe, rigs3: rigs, tap3: tap, select3: select, posePerson });
+Object.assign(window, { games3, world3: world, me3: me, step3: step, story3, close3, openMail3: openMail, askEgg3: askEgg, did3: did, hush3: hush, near3: () => nearThing, list3: list, X3: X, THREE, putMe3: putMe, rigs3: rigs, tap3: tap, select3: select, posePerson });
 if (q.has("watch") || q.has("dev")) import("./dev.js");

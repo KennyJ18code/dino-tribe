@@ -5,10 +5,11 @@
   maker is the character creator. Tap a color or a picture and your
   farmer changes right away. Drag to spin around and see the back.
 */
-import { CHOICES, START_LOOK, randomLook, startAs, posePerson } from "./people.js";
+import { PRIZE_HATS, CHOICES, START_LOOK, randomLook, startAs, posePerson } from "./people.js";
 import { clamp, damp, heightAt, smooth } from "./world.js";
 import { me, setLook } from "./player.js";
 import { floorAt } from "./kit.js";
+import { X } from "./bag.js";
 
 const $ = (id) => document.getElementById(id), G3 = window.BIRD3D;
 export const maker = { on: false, look: null, spin: 0, auto: true, tab: 0, done: null, t: 0, saved: null, close: false };
@@ -19,7 +20,7 @@ const TABS = [
   ["🐆", "Furs", [["outfit", "What to wear"], ["top", "Fur"], ["pattern", "Pattern"], ["bottom", "Fuzzy parts"], ["neck", "Necklace"], ["boots", "Feet"]]],
   ["🦴", "Head", [["hat", "On your head"]]],
 ];
-const WORDS = { kid: ["👦 Boy", "👧 Girl"], glasses: { none: "None", stripes: "Stripes", dots: "Dots", sun: "Sun" }, hat: { none: "None", bone: "🦴 Bone", dino: "🦖 Dino hood", horns: "🐃 Horns", leaves: "🌿 Leaf crown", feathers: "🪶 Feathers" }, outfit: { tunic: "One shoulder", shorts: "Shorts", skirt: "Skirt", robe: "Long robe" }, neck: { none: "None", tooth: "🦷 Teeth", shells: "🐚 Shells", stones: "💎 Stones" }, boots: { bare: "🦶 Bare feet", fur: "Fur boots", wraps: "Rope wraps" }, hair: { wild: "Wild!", shaggy: "Shaggy", topknot: "Topknot" }, height: ["Small", "Short", "Medium", "Tall", "Very tall"] };
+const WORDS = { kid: ["👦 Boy", "👧 Girl"], glasses: { none: "None", stripes: "Stripes", dots: "Dots", sun: "Sun" }, hat: { none: "None", bone: "🦴 Bone", dino: "🦖 Dino hood", horns: "🐃 Horns", leaves: "🌿 Leaf crown", feathers: "🪶 Feathers", crown: "👑 Bone crown", mushroom: "🍄 Mushroom", eggshell: "🥚 Eggshell", frill: "🦖 Triceratops" }, outfit: { tunic: "One shoulder", shorts: "Shorts", skirt: "Skirt", robe: "Long robe" }, neck: { none: "None", tooth: "🦷 Teeth", shells: "🐚 Shells", stones: "💎 Stones" }, boots: { bare: "🦶 Bare feet", fur: "Fur boots", wraps: "Rope wraps" }, hair: { wild: "Wild!", shaggy: "Shaggy", topknot: "Topknot" }, height: ["Small", "Short", "Medium", "Tall", "Very tall"] };
 const nice = (s) => s[0].toUpperCase() + s.slice(1);
 
 function draw() {
@@ -28,6 +29,7 @@ function draw() {
   for (const [key, title] of TABS[maker.tab][2]) {
     const h = document.createElement("div"); h.className = "mk-title"; h.textContent = title; const row = document.createElement("div"); row.className = "mk-row" + (key === "kid" ? " big" : ""); row.setAttribute("role", "group"); row.setAttribute("aria-label", title);
     CHOICES[key].forEach((v, i) => {
+      if (key === "hat" && i >= PRIZE_HATS && !((X().won || {})[v]) && maker.look.hat !== i) return;      // win it in a mini game first!
       const b = document.createElement("button"), on = maker.look[key] === i; b.type = "button"; b.setAttribute("aria-pressed", String(on)); if (typeof v === "string" && v[0] === "#") { b.className = "sw" + (on ? " on" : ""); b.style.background = v; b.setAttribute("aria-label", `${title} ${i + 1}`); } else { const w = WORDS[key]; b.className = "chip" + (on ? " on" : ""); b.textContent = Array.isArray(w) ? w[i] : w && w[v] ? w[v] : nice(v); }
       b.addEventListener("click", () => { maker.look = { ...maker.look, ...(key === "kid" && maker.look.kid !== i ? startAs(i) : {}), [key]: i }; rebuild(); const y = body.scrollTop; draw(); body.scrollTop = y; Sound.pop(); }); row.append(b);
     });
