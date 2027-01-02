@@ -31,5 +31,5 @@ export const SHAPES3D = {
     for (let i = 0; i < 4; i++) { const w = 3.6 - i * 0.55, h = 0.42, z = -1.5; k.box("smooth", w, h * (i + 1), w * 0.86, 0, Y, z, { color: C[(i + 1) % 6] }); stand(S, w, w * 0.86, Y + h * (i + 1), 0, z); } for (const x of [-0.72, 0.72]) for (const z of [-2.1, -0.9]) k.cyl("smooth", 0.1, 0.1, 2, x, Y + 1.66, z, { color: "#fff6e4", sides: 14 }); pyr(0, 1.1, 1.3, 0, Y + 3.66, -1.5); k.ball("gold", 0.2, 0, Y + 5.1, -1.5, { color: "#f0c040" });
     // blocks to climb on: a ball, a wedge, and a big cube
     k.ball("smooth", 0.62, -2.3, Y + 0.6, 1.2, { color: C[5], sides: 30, rows: 20 }); solid(S, 1, 1, 1.1, -2.3, 1.2); box(1, 1, 2.2, Y, 1.1); stand(S, 1, 1, Y + 1, 2.2, 1.1); { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(1.7, 0); s.lineTo(1.7, 0.98); k.add("smooth", new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }), { color: C[3], x: 0, y: Y, z: 0.6 }); } S.floors.push({ x0: 0, x1: 1.72, z0: 0.6, z1: 1.6, y: (x) => Y + clamp(x / 1.7) * 0.98 }); void lerp;
-  }, { cat: "prize", prize: "shapecastle", from: "Puzzle Stones", how: "Open all 12 Puzzle Stones to win this!", huge: true, big: true }],
+  }, { cat: "prize", prize: "shapecastle", from: "Puzzle Stones", how: "Open all 13 Puzzle Stones to win this!", huge: true, big: true }],
 };

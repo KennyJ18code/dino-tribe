@@ -2,7 +2,7 @@
   ================================================================
    puzzles.js — THINKING GAMES: NUMBERS, SHAPES, AND PUZZLES
   ================================================================
-  Twelve kinds of puzzles. Each one has six levels. Get two right in a
+  Thirteen kinds of puzzles. Each one has six levels. Get two right in a
   row and the next one is a little harder. Get stuck and it gets a
   little easier. Nobody can lose, and there's no clock ticking. When an
   answer isn't right, the game tells you WHY, and you try again.
