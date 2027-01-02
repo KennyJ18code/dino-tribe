@@ -34,6 +34,7 @@ import { startBuild, updateBuild, rebuildHome, paintNow, mode as building, build
 import { startRanch, updateRanch } from "./ranch.js";
 import { X } from "./bag.js";
 import "./counts.js";
+import { startStones } from "./stones.js";
 import { startGames, playing, G as games3 } from "./games.js";
 import "./sounds.js";
 import { startHints } from "./hints.js";
@@ -258,8 +259,9 @@ let smokeT = 0; function smoke(dt) { smokeT -= dt; if (smokeT > 0) return; smoke
 Object.assign(world, { onScreen, select, hud, blink, rebuildHome, small, cam });
 // A picture of an animal for its card
 world.photo = (out, A) => { for (let i = 0; i < 3; i++) poseAnimal(A, { speed: 0, up: 0.2 }, 0.1); booth.add(A.group); A.group.position.set(0, 0, 0); A.group.rotation.set(0, 0, 0); A.group.updateMatrixWorld(true); box.setFromObject(A.group); box.getSize(bs); box.getCenter(bc); const asp = out.width / out.height, yaw = 0.95, wide = Math.sin(yaw) * bs.z + Math.cos(yaw) * bs.x, need = Math.max(bs.y * 1.12, (wide * 1.02) / asp), d = need / (2 * Math.tan((bcam.fov * Math.PI) / 360)) + bs.z * 0.3; bcam.aspect = asp; bcam.updateProjectionMatrix(); bcam.position.set(bc.x + Math.sin(yaw) * d, bc.y + d * 0.1, bc.z + Math.cos(yaw) * d); bcam.lookAt(bc); const pr = renderer.getPixelRatio(), W = Math.min(cv.width, out.width), H = Math.min(cv.height, out.height), sh = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; renderer.setViewport(0, 0, W / pr, H / pr); renderer.setScissor(0, 0, W / pr, H / pr); renderer.setScissorTest(true); renderer.clear(); renderer.render(booth, bcam); out.getContext("2d").drawImage(cv, 0, cv.height - H, W, H, 0, 0, out.width, out.height); renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight); renderer.shadowMap.autoUpdate = sh; booth.remove(A.group); };
-Object.assign(world, { groundAt, eggFor: (e) => makeEgg(e.breed, e.egg, e.golden) }); world.burp3 = puffVolcanoes.burp; startMenu(); startFriends(world); startCloseup(world); startHerd(scene3); startRanch(world); startBuild(world); startExplore(world); startToys(world); startGuests(world); startStory(world); startGames(world); startHints(world); games3.say = sayIt;
+Object.assign(world, { groundAt, eggFor: (e) => makeEgg(e.breed, e.egg, e.golden) }); world.burp3 = puffVolcanoes.burp; startMenu(); startFriends(world); startCloseup(world); startHerd(scene3); startRanch(world); startBuild(world); startExplore(world); startToys(world); startGuests(world); startStory(world); startGames(world); startStones(world); startHints(world); games3.say = sayIt;
 // Right to the person who runs a mini game
+G3.goTo3 = ([x, z, yaw]) => { if (me.mode === "bird") stopBeingBird(); if (me.mode === "ride" && world.dismount) world.dismount(); if (me.held) putDown(); Sound.whoosh(); blink(() => putMe(x, z, yaw)); };
 G3.goGame = (g) => { if (me.mode === "bird") stopBeingBird(); if (me.held) putDown(); Sound.whoosh(); blink(() => { const [x, z, yaw] = world.goGame(g); putMe(x, z, yaw); }); };
 // The farm's chores count for the story too. (Hatched birds remember which year they're from.)
 const chore2 = window.choreTick; window.choreTick = function (id, n = 1) { chore2(id, n); if (id === "hatch") for (const f of FARM_ORDER) for (const c of farms[f].birds) if (c.growth < 0.3) { trustOf(c); if (!c.x3.year3) c.x3.year3 = story3().year; } if (id !== "fair") did(id, n); };

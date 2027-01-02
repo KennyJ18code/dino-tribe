@@ -33,7 +33,7 @@ const costOf = (st) => st.need.have || st.need.cost || null, missing = (st) => O
 // The words on the card
 export function hintFor(st = nowStep()) {
   const n = st.need, miss = missing(st);
-  if (n.ev === "request") { const q = asking(); if (q) return reqReady(q.q) ? `${q.name} is waiting! You have it. Go give it to them!` : q.q.kind === "trait" || q.q.kind === "lost" ? `${q.name} says: ${q.q.text}` : `${q.name} needs ${q.q.n} ${nameOf(q.q.kind).toLowerCase()} ${icon(q.q.kind)}. You have ${have(q.q.kind)}. ${WHERE[q.q.kind] || ""}`; }
+  if (n.ev === "request") { const q = asking(); if (q) return q.q.kind === "puzzle" ? `${q.name} has a puzzle for you! Go see them!` : reqReady(q.q) ? `${q.name} is waiting! You have it. Go give it to them!` : q.q.kind === "trait" || q.q.kind === "lost" ? `${q.name} says: ${q.q.text}` : `${q.name} needs ${q.q.n} ${nameOf(q.q.kind).toLowerCase()} ${icon(q.q.kind)}. You have ${have(q.q.kind)}. ${WHERE[q.q.kind] || ""}`; }
   if (miss.length && !(typeof st.hint === "string" && n.have)) return WHERE[miss[0][0]] || `Look for ${nameOf(miss[0][0]).toLowerCase()}.`;
   if (n.night && !(game.time > 0.74 || game.time < 0.01)) return "It is not dark yet. Take a nap in your bed, or go play!";
   if (st.hint) return typeof st.hint === "function" ? st.hint() : st.hint; if (st.tip) return st.tip;

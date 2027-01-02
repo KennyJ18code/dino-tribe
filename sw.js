@@ -12,7 +12,7 @@
   If you change the game, bump the version number below.
   ================================================================
 */
-const VERSION = "dinofarm-v13";
+const VERSION = "dinofarm-v14";
 const FONTS = "dinofarm-fonts";
 const FILES = [
   "./",
@@ -65,7 +65,7 @@ const FILES = [
   "./js/menu.js",
   "./js/storm.js",
   "./js/toys.js",
-  "./js/hints.js", "./js/sounds.js", "./js/gamespage.js", "./js/games.js", "./js/big.js", "./js/rails.js", "./js/g-race.js", "./js/g-drums.js", "./js/g-hide.js", "./js/g-dig.js",
+  "./js/hints.js", "./js/sounds.js", "./js/gamespage.js", "./js/games.js", "./js/big.js", "./js/puzzles.js", "./js/flavor.js", "./js/stones.js", "./js/shapecastle.js", "./js/rails.js", "./js/g-race.js", "./js/g-drums.js", "./js/g-hide.js", "./js/g-dig.js",
   "./snd/chirp1.aac", "./snd/chirp2.aac", "./snd/chirp3.aac", "./snd/chirp4.aac", "./snd/grunt1.aac", "./snd/grunt2.aac", "./snd/grunt3.aac", "./snd/grunt4.aac", "./snd/peep1.aac", "./snd/peep2.aac", "./snd/peep3.aac", "./snd/roar1.aac", "./snd/roar2.aac", "./snd/roar3.aac", "./snd/rumble1.aac", "./snd/rumble2.aac", "./snd/rumble3.aac", "./snd/trumpet1.aac", "./snd/trumpet2.aac", "./snd/trumpet3.aac",
   "./js/guests.js",
   "./js/textures.js",

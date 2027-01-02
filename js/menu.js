@@ -12,6 +12,7 @@ import { carveTablets } from "./tablet.js";
 import { openJournal } from "./story.js";
 import { openMaker } from "./hud.js";
 import { openGames } from "./gamespage.js";
+import { openPuzzles } from "./puzzles.js";
 import { reading, setReading, say } from "./say.js";
 import { me, pad3, setPad } from "./player.js";
 import { troubles } from "./taps.js";
@@ -26,6 +27,7 @@ const PAGES = [
   ["🖐️", "Cave Art", () => openBook(), "book", () => $("bookBtn").classList.contains("new")],
   ["🥚", "Trade", () => openMarket(), "market"],
   ["🎲", "Games", () => openGames(), "games"],
+  ["🧩", "Puzzles", () => openPuzzles(), "puzzles"],
   ["🐆", "Me", () => { hideSheet(); openMaker(false); }, null],
   ["⚙️", "Settings", () => openSettings(), "opts"],
 ];
